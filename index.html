@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=1212-141138">
+<link rel="stylesheet" href="css/style.css?v=1212-150505">
 </head>
 <body>
 <div id="sky" aria-hidden="true">
@@ -25,7 +25,7 @@
   <section id="home" class="screen on">
     <div class="topbar">
       <div class="coins">🪙 <b class="coinN">0</b></div>
-      <button class="icon-btn" data-act="settings" aria-label="設定">⚙️</button>
+      <div class="top-r"><button class="icon-btn music" data-act="music" aria-label="背景音樂">🎵</button><button class="icon-btn" data-act="settings" aria-label="設定">⚙️</button></div>
     </div>
     <h1 class="logo" aria-label="珠珠寶貝">
       <span style="--c:#ff7fb0;--d:0s">珠</span><span style="--c:#ffbf3c;--d:.12s">珠</span><span style="--c:#5fd6b0;--d:.24s">寶</span><span style="--c:#7cb8ff;--d:.36s">貝</span>
@@ -90,6 +90,7 @@
       <button class="back" data-act="quit" aria-label="離開">‹</button>
       <div class="g-title" id="gTitle"></div>
       <div class="g-timer">⏱ <b id="gTimer">00:00</b></div>
+      <button class="icon-btn music sm" data-act="music" aria-label="背景音樂">🎵</button>
       <div class="coins">🪙 <b class="coinN">0</b></div>
     </header>
     <div class="stage"><canvas id="cv"></canvas><div id="loading" class="loading" hidden><i></i><i></i><i></i></div></div>
@@ -122,6 +123,6 @@
 </div>
 <div id="toast" role="status"></div>
 <div id="updateBar" hidden>✨ 有新版本，正在更新…</div>
-<script type="module" src="js/main.js?v=1212-141138"></script>
+<script type="module" src="js/main.js?v=1212-150505"></script>
 </body>
 </html>

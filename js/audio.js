@@ -1,4 +1,5 @@
-// 音效與背景音樂：全部用 Web Audio 即時合成，沒有任何音檔
+// 音效：Web Audio 即時合成。背景音樂：5 首原創曲（assets/_music），下載解碼後用 Web Audio 播放
+// （不用 <audio>：iPhone 的 Safari 對離線快取裡的音檔常常播不出來，解碼後播放最穩，也能離線）
 let ctx = null, master, sfxBus, musicBus, noiseBuf;
 const on = { sound: true, music: true, vibe: true };
 
@@ -19,14 +20,17 @@ function init() {
 export function unlockAudio() {
   if (!init()) return;
   if (ctx.state === 'suspended') ctx.resume();
-  if (on.music && !musicTimer) startMusic();
+  if (on.music && !src && !loading && performance.now() - lastFail > 15000) startTrack(cur, offset);
 }
 
 export function setAudio(opts) {
+  const was = on.music;
   Object.assign(on, opts);
-  if (!ctx) return;
+  if (!ctx) { emit(); return; }
   sfxBus.gain.setTargetAtTime(on.sound ? 1 : 0, ctx.currentTime, 0.02);
-  if (on.music) startMusic(); else stopMusic();
+  if (on.music && !was) startTrack(cur, offset);
+  if (!on.music && was) pauseMusic();
+  emit();
 }
 
 export function vibrate(ms) {
@@ -100,40 +104,129 @@ export function danceBeat(ms, bpm = 128) {
     noise(0.03, { when: w, vol: 0.05, freq: 9000 });
   }
   if (musicBus && on.music) {
-    musicBus.gain.setTargetAtTime(0.03, ctx.currentTime, 0.05);
-    musicBus.gain.setTargetAtTime(0.16, ctx.currentTime + ms / 1000, 0.3);
+    musicBus.gain.setTargetAtTime(level() * 0.25, ctx.currentTime, 0.05);
+    musicBus.gain.setTargetAtTime(level(), ctx.currentTime + ms / 1000, 0.3);
   }
 }
 
-// 背景音樂：音樂盒風格，五聲音階隨機旋律
-let musicTimer = null, nextT = 0, step = 0;
-const CHORDS = [[0, 4, 7], [-5, -1, 2], [-3, 0, 4], [-7, -3, 0]];
-function startMusic() {
-  if (!ctx || musicTimer) return;
-  musicBus.gain.setTargetAtTime(0.16, ctx.currentTime, 0.5);
-  nextT = ctx.currentTime + 0.1; step = 0;
-  let last = 4;
-  musicTimer = setInterval(() => {
-    if (!ctx || ctx.state !== 'running') return;
-    const sixteenth = 60 / 92 / 2;
-    while (nextT < ctx.currentTime + 0.4) {
-      const bar = Math.floor(step / 8) % 4;
-      const ch = CHORDS[bar];
-      const when = nextT - ctx.currentTime;
-      if (step % 8 === 0) tone(hz(ch[0] - 24), 1.4, { type: 'sine', vol: 0.22, when, dest: musicBus, music: true });
-      if (step % 4 === 2) tone(hz(ch[1] - 12), 0.5, { type: 'triangle', vol: 0.07, when, dest: musicBus, music: true });
-      if (Math.random() < 0.55) {
-        last = Math.max(0, Math.min(PENTA.length - 1, last + Math.round((Math.random() - 0.5) * 4)));
-        tone(hz(PENTA[last]), 0.5, { type: 'sine', vol: 0.1, when, dest: musicBus, music: true });
-        tone(hz(PENTA[last]) * 2, 0.25, { type: 'sine', vol: 0.025, when, dest: musicBus, music: true });
-      }
-      nextT += sixteenth; step++;
-    }
-  }, 120);
+// ---------- 背景音樂播放器 ----------
+const MUSIC_GAIN = 0.55;
+let tracks = [], cur = 0, mode = 'all', vol = 0.7;
+let src = null, srcGain = null, buf = null, bufIdx = -1, startAt = 0, offset = 0;
+let loading = false, loadSeq = 0, lastFail = -1e9, fails = 0;
+const listeners = new Set();
+
+function level() { return on.music ? MUSIC_GAIN * vol : 0; }
+function emit() { const st = musicState(); listeners.forEach((f) => { try { f(st); } catch (e) { /* 畫面更新失敗不影響播放 */ } }); }
+function posNow() {
+  if (!src || !buf) return offset;
+  return Math.max(0, ctx.currentTime - startAt) % buf.duration;
 }
-function stopMusic() {
-  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-  if (musicBus) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+function decode(ab) {
+  return new Promise((res, rej) => {
+    const p = ctx.decodeAudioData(ab, res, rej); // 舊版 Safari 只支援 callback
+    if (p && p.then) p.then(res, rej);
+  });
+}
+
+export function initMusic(list, opts = {}) {
+  tracks = list || [];
+  cur = Math.min(Math.max(0, opts.track | 0), Math.max(0, tracks.length - 1));
+  mode = opts.mode || 'all';
+  vol = opts.vol ?? 0.7;
+}
+export function onMusicChange(f) { listeners.add(f); return () => listeners.delete(f); }
+export function musicState() {
+  return {
+    tracks, cur, mode, vol, loading, on: on.music, playing: !!src,
+    pos: posNow(), dur: bufIdx === cur && buf ? buf.duration : (tracks[cur]?.dur || 0),
+  };
+}
+
+function stopSrc() {
+  if (!src) return;
+  offset = posNow();
+  const s = src, g = srcGain;
+  src = null; srcGain = null;
+  s.onended = null;
+  const t = ctx.currentTime;
+  g.gain.setTargetAtTime(0, t, 0.04); // 淡出，避免「啪」一聲
+  try { s.stop(t + 0.25); } catch (e) { /* 已經停了 */ }
+  setTimeout(() => { try { s.disconnect(); g.disconnect(); } catch (e) { /* 無妨 */ } }, 400);
+}
+
+async function startTrack(i, at = 0) {
+  if (!ctx || !tracks.length) return;
+  stopSrc();
+  cur = ((i % tracks.length) + tracks.length) % tracks.length;
+  offset = at;
+  const seq = ++loadSeq;
+  if (bufIdx !== cur) {
+    loading = true; emit();
+    try {
+      const r = await fetch(tracks[cur].src);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const b = await decode(await r.arrayBuffer());
+      if (seq !== loadSeq) return;
+      buf = b; bufIdx = cur; fails = 0; // 舊的那首放掉，手機記憶體只留一首
+    } catch (e) {
+      if (seq !== loadSeq) return;
+      loading = false; lastFail = performance.now(); emit();
+      if (++fails < tracks.length && on.music) setTimeout(() => { if (seq === loadSeq && on.music) startTrack(cur + 1); }, 500);
+      return;
+    }
+    loading = false;
+  }
+  if (seq !== loadSeq) return;
+  if (!on.music) { offset = at; emit(); return; }
+  if (at >= buf.duration - 0.05) at = 0;
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = buf; s.loop = mode === 'one';
+  g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, at > 0 ? 0.08 : 0.01);
+  s.connect(g); g.connect(musicBus);
+  s.onended = () => { if (src !== s) return; src = null; srcGain = null; offset = 0; nextAuto(); };
+  startAt = ctx.currentTime - at;
+  s.start(0, at);
+  src = s; srcGain = g;
+  musicBus.gain.setTargetAtTime(level(), ctx.currentTime, 0.2);
+  emit();
+}
+function randOther() {
+  if (tracks.length < 2) return cur;
+  let j = cur;
+  while (j === cur) j = Math.floor(Math.random() * tracks.length);
+  return j;
+}
+function nextAuto() {
+  if (!on.music) { emit(); return; }
+  startTrack(mode === 'shuffle' ? randOther() : cur + 1, 0);
+}
+function pauseMusic() {
+  stopSrc();
+  loadSeq++; loading = false;
+  if (musicBus) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+}
+
+// 播放器按鈕用：選歌一定會打開音樂
+export function musicPlay(i) {
+  on.music = true;
+  if (!init()) return;
+  if (ctx.state === 'suspended') ctx.resume();
+  offset = 0;
+  startTrack(i, 0);
+}
+export function musicNext() { musicPlay(mode === 'shuffle' ? randOther() : cur + 1); }
+export function musicPrev() { musicPlay(posNow() > 3 ? cur : cur - 1); }
+export function musicSeek(t) {
+  const d = bufIdx === cur && buf ? buf.duration : (tracks[cur]?.dur || 0);
+  t = Math.max(0, Math.min(d - 0.2, t));
+  if (src) startTrack(cur, t); else { offset = t; emit(); }
+}
+export function setMusicMode(m) { mode = m; if (src) src.loop = m === 'one'; emit(); }
+export function setMusicVol(v) {
+  vol = Math.max(0, Math.min(1, v));
+  if (ctx) musicBus.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
+  emit();
 }
 
 document.addEventListener('visibilitychange', () => {

@@ -1737,3 +1737,76 @@ export const CATALOG = {
   }
  ]
 };
+export const MUSIC = {
+ "tracks": [
+  {
+   "name": "輕快出發",
+   "desc": "口哨、Hammond 風琴、管樂，120 BPM",
+   "dur": 94.5,
+   "src": "assets/m/d395f20d94.mp3"
+  },
+  {
+   "name": "口哨散步",
+   "desc": "木吉他刷弦、拍手、口哨，104 BPM",
+   "dur": 85.6,
+   "src": "assets/m/d28b2ee5db.mp3"
+  },
+  {
+   "name": "管樂派對",
+   "desc": "放克吉他、管樂 riff、風琴，114 BPM",
+   "dur": 86.7,
+   "src": "assets/m/f4f91d9aa1.mp3"
+  },
+  {
+   "name": "追風單車",
+   "desc": "破音吉他衝刺、口哨副歌，136 BPM",
+   "dur": 90.7,
+   "src": "assets/m/5d705f8b2a.mp3"
+  },
+  {
+   "name": "慢慢來",
+   "desc": "電鋼琴、刷鼓、口哨，輕鬆 90 BPM",
+   "dur": 98.5,
+   "src": "assets/m/27694db6cb.mp3"
+  }
+ ],
+ "credits": [
+  {
+   "title": "Long Whistle #1（口哨）",
+   "author": "J_Bond",
+   "license": "CC0",
+   "source": "https://freesound.org/people/J_Bond/sounds/132295"
+  },
+  {
+   "title": "Old School Brass Stab（管樂）",
+   "author": "SirCartaux",
+   "license": "CC0",
+   "source": "https://freesound.org/people/SirCartaux/sounds/730339"
+  },
+  {
+   "title": "Brass Sting 1（管樂）",
+   "author": "nomiqbomi",
+   "license": "CC0",
+   "source": "https://freesound.org/people/nomiqbomi/sounds/578589"
+  },
+  {
+   "title": "FX_HAMMOND_M100_FLUTE_C（Hammond 風琴）",
+   "author": "Olichite",
+   "license": "CC0",
+   "source": "https://freesound.org/people/Olichite/sounds/244711"
+  },
+  {
+   "title": "Funk guitar in E 1 bar 114b（放克吉他）",
+   "author": "Sub-d",
+   "license": "CC0",
+   "source": "https://freesound.org/people/Sub-d/sounds/47038"
+  },
+  {
+   "title": "E Note（吉他單音）",
+   "author": "guitarmaster",
+   "license": "CC0",
+   "source": "https://freesound.org/people/guitarmaster/sounds/56119"
+  }
+ ],
+ "note": "原創曲（本專案自製）。樂器聲由 earshot 即時生成，另用 Openverse 上 CC0 授權的錄音素材（下列）。"
+};

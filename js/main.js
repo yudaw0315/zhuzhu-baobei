@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-141138';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-141138';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-141138';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-141138';
-import { Game } from './game.js?v=1212-141138';
-import { Chick } from './chick.js?v=1212-141138';
-import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-141138';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-141138';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-141138';
-import { CATALOG } from './catalog.js?v=1212-141138';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-150505';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-150505';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-150505';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-150505';
+import { Game } from './game.js?v=1212-150505';
+import { Chick } from './chick.js?v=1212-150505';
+import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-150505';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-150505';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-150505';
+import { CATALOG, MUSIC } from './catalog.js?v=1212-150505';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -389,7 +389,7 @@ function pickSize(it, t) {
 }
 
 function playMine(rec, k) {
-  const s = SIZES[k];
+  const s = SIZES[k] || SIZES.m;
   play({ key: `m:${rec.id}:${k}:${hashStr(JSON.stringify(rec.crop))}`, kind: 'mine', title: rec.name, src: blobUrl(rec), crop: rec.crop, p: s, id: rec.id, name: rec.name });
 }
 
@@ -422,6 +422,7 @@ function openSettings() {
     title: '設定',
     html: row('sound', '🔊 音效') + row('music', '🎵 背景音樂') + row('vibe', '📳 震動（Android）') + row('fast', '⏩ 轉盤轉快一點') + row('night', '🌙 夜間模式'),
     buttons: [
+      { label: '🎵 選背景音樂', cls: 'ghost', onClick: openPlayer },
       { label: '📜 素材來源', cls: 'ghost', onClick: openCredits },
       { label: '🔄 重新開始教學', cls: 'ghost', onClick: () => play(campaignSpec(1)) },
       { label: '🧹 清除所有進度', cls: 'ghost danger', onClick: confirmReset },
@@ -434,13 +435,82 @@ function openSettings() {
   }));
 }
 
+// ---------- 背景音樂播放器 ----------
+const MODES = [['all', '🔁 輪播'], ['one', '🔂 單曲'], ['shuffle', '🔀 隨機']];
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+let plTimer = 0;
+function openPlayer() {
+  const st = musicState();
+  if (!st.tracks.length) { toast('這個版本沒有背景音樂'); return; }
+  const list = st.tracks.map((t, i) => `<li><button data-track="${i}"><span class="pl-n">${i + 1}</span><span class="pl-t"><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span><span class="pl-d">${mmss(t.dur)}</span></button></li>`).join('');
+  modal({
+    title: '🎵 背景音樂',
+    html: `<div class="player">
+      <div class="pl-now"><div class="pl-disc">♪</div><div class="pl-info"><b class="pl-name"></b><small class="pl-desc"></small></div></div>
+      <div class="pl-prog"><i></i></div>
+      <div class="pl-time"><span class="pl-pos">0:00</span><span class="pl-dur">0:00</span></div>
+      <div class="pl-ctrl"><button data-pl="prev" aria-label="上一首">⏮</button><button data-pl="toggle" class="pl-main" aria-label="播放或暫停">▶</button><button data-pl="next" aria-label="下一首">⏭</button></div>
+      <div class="seg pl-mode">${MODES.map(([k, l]) => `<button data-mode="${k}">${l}</button>`).join('')}</div>
+      <label class="pl-vol"><span>🔈</span><input type="range" min="0" max="100" step="5" aria-label="音量"><span>🔊</span></label>
+      <ol class="pl-list">${list}</ol>
+    </div>`,
+    buttons: [{ label: '關閉', cls: 'ghost' }],
+  });
+  const box = $('#modal .player');
+  box.querySelector('.pl-vol input').value = Math.round(st.vol * 100);
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    sfx.tap();
+    if (b.dataset.track) { musicOn(); musicPlay(+b.dataset.track); }
+    else if (b.dataset.pl === 'prev') { musicOn(); musicPrev(); }
+    else if (b.dataset.pl === 'next') { musicOn(); musicNext(); }
+    else if (b.dataset.pl === 'toggle') { D.settings.music = !D.settings.music; persist(); applySettings(); unlockAudio(); }
+    else if (b.dataset.mode) { D.settings.mmode = b.dataset.mode; persist(); setMusicMode(b.dataset.mode); }
+  });
+  box.querySelector('.pl-prog').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    musicSeek((e.clientX - r.left) / r.width * musicState().dur);
+  });
+  box.querySelector('.pl-vol input').addEventListener('input', (e) => { D.settings.mvol = e.target.value / 100; setMusicVol(D.settings.mvol); });
+  box.querySelector('.pl-vol input').addEventListener('change', () => persist());
+  drawPlayer(st);
+  clearInterval(plTimer);
+  plTimer = setInterval(() => {
+    if ($('#modal').hidden || !$('#modal .player')) { clearInterval(plTimer); return; }
+    drawPlayer(musicState());
+  }, 250);
+}
+function musicOn() { if (!D.settings.music) { D.settings.music = true; persist(); } }
+function drawPlayer(st) {
+  const box = $('#modal .player');
+  if (!box || $('#modal').hidden) return;
+  const t = st.tracks[st.cur];
+  box.querySelector('.pl-name').textContent = t ? t.name : '';
+  box.querySelector('.pl-desc').textContent = st.loading ? '載入中…' : (t ? t.desc : '');
+  box.querySelector('.pl-pos').textContent = mmss(st.pos);
+  box.querySelector('.pl-dur').textContent = mmss(st.dur);
+  box.querySelector('.pl-prog i').style.transform = `scaleX(${st.dur ? Math.min(1, st.pos / st.dur) : 0})`;
+  box.querySelector('.pl-main').textContent = st.on ? '⏸' : '▶';
+  box.classList.toggle('playing', st.playing);
+  box.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
+  box.querySelectorAll('[data-track]').forEach((b) => b.classList.toggle('on', +b.dataset.track === st.cur));
+}
+function syncMusicUI(st) {
+  if (D.settings.track !== st.cur) { D.settings.track = st.cur; persist(); }
+  $$('[data-act="music"]').forEach((b) => { b.classList.toggle('playing', st.playing); b.classList.toggle('off', !st.on); });
+  drawPlayer(st);
+}
+
 async function openCredits() {
   let list = [];
   try { list = await (await fetch('assets/credits.json', { cache: 'no-cache' })).json(); } catch (e) { /* 沒有就算了 */ }
-  const items = list.map((c) => `<li><b>${esc(c.title || c.file)}</b> — ${esc(c.author || '')}<br><small>${esc(c.license || '')}${c.source ? ` · <a href="${esc(c.source)}" target="_blank" rel="noopener">出處</a>` : ''}</small></li>`).join('');
+  const li = (c) => `<li><b>${esc(c.title || c.file)}</b> — ${esc(c.author || '')}<br><small>${esc(c.license || '')}${c.source ? ` · <a href="${esc(c.source)}" target="_blank" rel="noopener">出處</a>` : ''}</small></li>`;
+  const items = list.map(li).join('');
+  const music = (MUSIC.credits || []).map(li).join('');
   modal({
     title: '素材來源',
-    html: `<p class="muted">內建圖片都是公有領域、CC0 或 MIT 授權。音樂與音效由程式即時合成。小雞是原創角色。</p><ul class="credits">${items || '<li>（尚無資料）</li>'}</ul>`,
+    html: `<p class="muted">內建圖片都是公有領域、CC0 或 MIT 授權。背景音樂是本遊戲原創曲：樂器聲用 earshot 做，口哨、管樂、風琴和吉他用了 Openverse 上 CC0 的錄音（列在下面）。音效由程式即時合成。小雞是原創角色。</p>${music ? `<h4 class="cr-h">🎵 背景音樂素材</h4><ul class="credits">${music}</ul><h4 class="cr-h">🖼️ 圖片</h4>` : ''}<ul class="credits">${items || '<li>（尚無資料）</li>'}</ul>`,
     buttons: [{ label: '關閉', cls: 'ghost' }],
   });
 }
@@ -465,6 +535,8 @@ function boot() {
     if (screen !== 'game' || !game || game.over || game.wrong <= 0 || document.hidden || !$('#modal').hidden) { lastPick = performance.now(); return; }
     if (performance.now() - lastPick > 5000 && !gameChick.busy) cheer();
   }, 400);
+  initMusic(MUSIC.tracks, { track: D.settings.track, mode: D.settings.mmode, vol: D.settings.mvol });
+  onMusicChange(syncMusicUI);
   applySettings();
   refreshHome();
 
@@ -479,6 +551,7 @@ function boot() {
     else if (act === 'mine') { renderMine(); show('mine'); }
     else if (act === 'collection') { renderCollection(); show('collection'); }
     else if (act === 'settings') openSettings();
+    else if (act === 'music') openPlayer();
     else if (act === 'home') show('home');
     else if (act === 'back-albums') show('albums');
     else if (act === 'quit') { hooks.change(); show(current && current.kind === 'album' ? 'album' : current && current.kind === 'mine' ? 'mine' : 'home'); }

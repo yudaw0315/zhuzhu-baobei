@@ -1,6 +1,6 @@
 // 關卡難度與「調包」產生器
-import { clamp, mulberry32, shuffle } from './util.js?v=1212-141138';
-import { colorDiff } from './beads.js?v=1212-141138';
+import { clamp, mulberry32, shuffle } from './util.js?v=1212-150505';
+import { colorDiff } from './beads.js?v=1212-150505';
 
 export const CAMP_N = 999;
 
@@ -8,7 +8,8 @@ export const CAMP_N = 999;
 export function campaignParams(L) {
   if (L <= 1) return { beads: 600, colors: 10, gmin: 3, gmax: 5, pairs: 10, cap: 32 };
   const t = L - 2;
-  const beads = Math.round(Math.min(900, 170 + 730 * (1 - Math.exp(-t / 90))));
+  // 珠珠數量以「中、大」為原則：從約 430 顆（中）開始，慢慢變到約 760 顆（大）
+  const beads = Math.round(430 + 330 * (1 - Math.exp(-t / 90)));
   const colors = clamp(5 + Math.floor(t / 12), 5, 10);
   const gmax = clamp(Math.round(3 + t / 9), 3, 12);
   const gmin = clamp(Math.round(gmax * 0.4), 2, 5);
@@ -19,7 +20,6 @@ export function campaignParams(L) {
 }
 
 export const SIZES = {
-  s: { name: '小', beads: 230, colors: 6, gmin: 2, gmax: 5, frac: 0.26, cap: 34 },
   m: { name: '中', beads: 430, colors: 8, gmin: 3, gmax: 8, frac: 0.3, cap: 36 },
   l: { name: '大', beads: 720, colors: 10, gmin: 3, gmax: 11, frac: 0.34, cap: 38 },
 };
