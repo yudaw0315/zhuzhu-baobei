@@ -1,12 +1,12 @@
 // 遊戲本體：盤面、點一串、入口盒、逆時針轉盤、自動送回、容量、過關／失敗
-import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-175932';
-import { sfx, vibrate } from './audio.js?v=1212-175932';
-import { drawOriginal } from './beads.js?v=1212-175932';
+import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-180753';
+import { sfx, vibrate } from './audio.js?v=1212-180753';
+import { drawOriginal } from './beads.js?v=1212-180753';
 
 const LAP_SEC = 7.5;
 const PANEL = '#fffaf3';
-// 每格底下墊一塊「正確顏色」的方塊；珠珠比格子小一點，放錯的珠珠和底色不同，一眼就看得出來
-const BEAD = 0.8;
+// 每格底下墊一塊「正確顏色」的方塊；珠珠比格子小一點（四個角露出底色），放錯的珠珠和底色不同，一眼就看得出來
+const BEAD = 0.9;
 
 function mix(c, t, k) {
   return `rgb(${Math.round(lerp(c[0], t[0], k))},${Math.round(lerp(c[1], t[1], k))},${Math.round(lerp(c[2], t[2], k))})`;
@@ -49,7 +49,7 @@ export class Game {
     this.twinkles = []; this.nextTw = 0;
     this.ver = 1; this.checked = 0; this.stuckT = 0; this.warned = false;
     this.now = performance.now() / 1000;
-    this.waveT0 = this.now + 3;
+    this.waveT0 = this.now + 3; this.waveCyc = -1; this.waveD = -1;
     this.tut = level.tutorial && !saved ? { step: 0 } : null;
     this.colorLeft = new Int32Array(this.K);
     this.colorHad = new Uint8Array(this.K);
@@ -199,6 +199,83 @@ export class Game {
     const f = size * s.full;
     ctx.drawImage(s.cv, x - (f * sx) / 2, y - (f * sy) / 2, f * sx, f * sy);
   }
+  // 沿著飛的方向拉長（像軟糖被甩出去）
+  beadDir(ctx, c, x, y, size, ang, st, scale = 1, alpha = 1) {
+    const s = this._sprite(c, size);
+    const f = size * s.full * scale;
+    ctx.save();
+    if (alpha !== 1) ctx.globalAlpha = alpha;
+    ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1 + st, 1 - st * 0.55); ctx.rotate(-ang);
+    ctx.drawImage(s.cv, -f / 2, -f / 2, f, f);
+    ctx.restore();
+  }
+
+  // ---------- 果凍 Q 彈 ----------
+  // 彈簧：先壓扁、再拉長、來回晃幾下慢慢停住（底部貼著格子，像果凍放在桌上）
+  _drawJelly(ctx, c, px, py, size, t, a) {
+    const r = size * 0.465;
+    let sx = 1, sy = 1, y = py;
+    const hopT = a.hop ? 0.26 : 0;
+    if (t < hopT) {
+      // 跳起來的時候變瘦長
+      const k = Math.sin((t / hopT) * Math.PI);
+      y -= a.hop * this.cs * k;
+      sx = 1 - 0.1 * k; sy = 1 + 0.15 * k;
+    } else {
+      const tt = t - hopT;
+      const w = a.amp * Math.exp(-tt * 5.2) * Math.sin(tt * Math.PI * 2 * 3.3);
+      sx = 1 + w; sy = 1 / (1 + w);
+      y += r * (1 - sy);
+    }
+    this.beadXY(ctx, c, px, y, size, sx, sy);
+    if (a.flash && t < 0.55) {
+      ctx.fillStyle = `rgba(255,255,255,${0.45 * Math.sin((t / 0.55) * Math.PI)})`;
+      ctx.beginPath(); ctx.ellipse(px, y, r * sx, r * sy, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 讓一顆珠珠 Q 彈一下
+  _jellyAt(i, o) {
+    const hop = o.hop || 0;
+    this.anim.set(i, { kind: 'jelly', t0: this.now + (o.delay || 0), dur: (hop ? 0.26 : 0) + (o.dur || 0.9), amp: o.amp, hop, flash: !!o.flash });
+    this.redraw(i);
+  }
+  // 旁邊的珠珠跟著抖一抖（整盤像一大塊果凍）
+  _ripple(cells, amp, reach = 2) {
+    const inG = new Set(cells), near = new Map();
+    for (const i of cells) {
+      const cx = i % this.cols, cy = (i / this.cols) | 0;
+      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (!d || d > reach) continue;
+        const xx = cx + dx, yy = cy + dy;
+        if (xx < 0 || yy < 0 || xx >= this.cols || yy >= this.rows) continue;
+        const j = yy * this.cols + xx;
+        if (!inG.has(j) && (!near.has(j) || near.get(j) > d)) near.set(j, d);
+      }
+    }
+    for (const [j, d] of near) {
+      if (this.cur[j] < 0 || this.anim.has(j)) continue;
+      this._jellyAt(j, { amp: amp / d, delay: 0.04 * d, dur: 0.75 });
+    }
+  }
+  // 閒著的時候，每隔幾秒一道果凍波從左上滾到右下：珠珠輪流輕輕跳一下、Q 彈一下
+  // （對錯珠珠都一樣，不會洩漏答案）
+  _waveTick() {
+    const PERIOD = 7, DUR = 1.5;
+    const el = this.now - this.waveT0;
+    if (el < 0) return;
+    const cyc = Math.floor(el / PERIOD), pos = el - cyc * PERIOD;
+    if (cyc !== this.waveCyc) { this.waveCyc = cyc; this.waveD = -1; }
+    const maxD = this.cols + this.rows - 2;
+    const front = Math.min(maxD, Math.floor((pos / DUR) * (maxD + 1)));
+    while (this.waveD < front) {
+      const d = ++this.waveD;
+      for (let r = Math.max(0, d - this.cols + 1); r <= Math.min(this.rows - 1, d); r++) {
+        const i = r * this.cols + (d - r);
+        if (this.cur[i] >= 0 && !this.anim.has(i)) this._jellyAt(i, { amp: 0.1, hop: 0.13, dur: 0.6 });
+      }
+    }
+  }
 
   // ---------- 盤面圖層 ----------
   _drawLayer() {
@@ -339,8 +416,10 @@ export class Game {
       this.redraw(i);
       this.incoming++;
       const dist = Math.hypot(from.x - to.x, from.y - to.y);
-      this.flyers.push({ kind: 'in', c, from, to, t0: this.now + k * 0.035, dur: 0.38 + dist / 1600, s0: this.cs * BEAD, s1: this.belt.d, arc: -60 - dist * 0.15 });
+      // 先壓扁 0.1 秒（蓄力），再彈出去
+      this.flyers.push({ kind: 'in', c, from, to, t0: this.now + 0.1 + k * 0.035, pre: 0.1, dur: 0.38 + dist / 1600, s0: this.cs * BEAD, s1: this.belt.d, arc: -60 - dist * 0.15 });
     });
+    if (this.fancy) this._ripple(g, 0.16, 1);
     this.hint = null;
     this.ver++;
     sfx.pick(g.length); vibrate(12);
@@ -355,8 +434,8 @@ export class Game {
     this.reserved[i] = 0;
     this.wrong--;
     this.colorLeft[f.c]--;
-    this.anim.set(i, { t0: this.now, dur: 0.45, kind: 'bounce' });
-    this.redraw(i);
+    this._jellyAt(i, { amp: 0.34 });          // 落地：壓扁 → 彈回來 → 晃幾下
+    if (this.fancy) this._ripple([i], 0.15, 2); // 旁邊的珠珠也跟著抖
     this.fx.push({ kind: 'ring', x: f.to.x, y: f.to.y, t0: this.now, dur: 0.45, c: f.c, r: this.cs });
     if (this.now - this.lastDrop < 1.1) this.combo++; else this.combo = 0;
     this.lastDrop = this.now;
@@ -374,8 +453,7 @@ export class Game {
       if (this.target[i] !== c) continue;
       const p = this.cellXY(i);
       const dist = Math.hypot(p.x - p0.x, p.y - p0.y) / this.cs;
-      this.anim.set(i, { t0: this.now + 0.15 + dist * 0.025, dur: 0.5, kind: 'shine' });
-      this.redraw(i);
+      this._jellyAt(i, { amp: 0.16, hop: 0.32, flash: true, delay: 0.15 + dist * 0.025, dur: 0.75 });
     }
     for (let k = 0; k < 10; k++) {
       this.fx.push({ kind: 'star', x: p0.x, y: p0.y, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 300 - 80, t0: this.now, dur: 1, rot: Math.random() * 6 });
@@ -392,7 +470,7 @@ export class Game {
     for (let i = 0; i < this.N; i++) {
       const p = this.cellXY(i);
       const dist = Math.hypot(p.x - mid.x, p.y - mid.y) / this.cs;
-      this.anim.set(i, { t0: this.now + 0.1 + dist * 0.03, dur: 0.6, kind: 'shine' });
+      this.anim.set(i, { kind: 'jelly', t0: this.now + 0.1 + dist * 0.03, dur: 0.26 + 0.8, amp: 0.15, hop: 0.3, flash: true });
     }
     this._drawLayer();
     const cols = ['#ff8fb8', '#ffd84d', '#6fe3c1', '#7cc8ff', '#b69cff', '#ffa86b'];
@@ -632,6 +710,7 @@ export class Game {
       }
     }
     if (this.stuckT && !this.over && this.now - this.stuckT > 0.9) { this.stuckT = 0; this._fail(); }
+    if (this.fancy && !this.over) this._waveTick();
     // 動畫結束
     for (const [i, a2] of this.anim) {
       if (this.now - a2.t0 >= a2.dur) { this.anim.delete(i); if (!this.over || this.now - this.winT > 0) this.redraw(i); }
@@ -646,28 +725,18 @@ export class Game {
     x.drawImage(this.layer, 0, 0, this.W, this.H);
     const now = this.now;
     const fancy = this.fancy && !this.over;
-    if (fancy) this._renderWave(x, now);
     // 有動畫的珠珠
+    const bsz = this.cs * BEAD;
     for (const [i, a] of this.anim) {
       const c = this.cur[i];
       if (c < 0) continue;
       const p = this.cellXY(i);
-      let t = (now - a.t0) / a.dur, s = 1, dx = 0;
-      if (t < 0) t = 0;
-      if (a.kind === 'bounce') {
-        // 落地像果凍一樣 Q 彈：先變大，再左右、上下交替壓扁
-        s = 1 + Math.sin(Math.min(1, t * 1.6) * Math.PI) * 0.28 * (1 - t);
-        const wob = this.fancy ? Math.sin(t * Math.PI * 3.2) * 0.2 * (1 - t) : 0;
-        this.beadXY(x, c, p.x, p.y, this.cs * BEAD, s * (1 + wob), s * (1 - wob));
-        continue;
-      }
-      if (a.kind === 'shine') s = 1 + Math.sin(t * Math.PI) * 0.3;
-      else if (a.kind === 'wiggle') dx = Math.sin(t * Math.PI * 6) * this.cs * 0.12 * (1 - t);
-      this.bead(x, c, p.x + dx, p.y, this.cs * BEAD, s);
-      if (a.kind === 'shine' && t > 0 && t < 1) {
-        x.fillStyle = `rgba(255,255,255,${0.55 * Math.sin(t * Math.PI)})`;
-        x.beginPath(); x.arc(p.x, p.y, this.cs * 0.44 * s, 0, Math.PI * 2); x.fill();
-      }
+      if (a.kind === 'jelly') { this._drawJelly(x, c, p.x, p.y, bsz, Math.max(0, now - a.t0), a); continue; }
+      // 點錯：左右搖頭，同時軟軟地變形
+      const u = clamp((now - a.t0) / a.dur, 0, 1);
+      const dx = Math.sin(u * Math.PI * 6) * this.cs * 0.12 * (1 - u);
+      const w = Math.sin(u * Math.PI * 6 + 1.2) * 0.16 * (1 - u);
+      this.beadXY(x, c, p.x + dx, p.y, bsz, 1 + w, 1 - w);
     }
     if (fancy) this._renderTwinkles(x, now);
     // 提示光圈
@@ -694,13 +763,22 @@ export class Game {
     for (const f of this.flyers) {
       let t = (now - f.t0) / f.dur;
       if (t < 0) {
-        if (f.kind === 'in') this.bead(x, f.c, f.from.x, f.from.y, f.s0, 1.1);
+        if (f.kind === 'in') {
+          // 蓄力：先往下壓扁，放開就彈出去
+          const u = f.pre ? (now - (f.t0 - f.pre)) / f.pre : -1;
+          if (u >= 0) {
+            const k = (u < 0.75 ? Math.sin((u / 0.75) * Math.PI / 2) : 1 - (u - 0.75) / 0.25) * 0.3;
+            this.beadXY(x, f.c, f.from.x, f.from.y + f.s0 * 0.465 * k, f.s0, 1 + k, 1 - k);
+          } else this.bead(x, f.c, f.from.x, f.from.y, f.s0);
+        }
         continue;
       }
       const raw = Math.min(1, t);
       const mx = (f.from.x + f.to.x) / 2, my = Math.min(f.from.y, f.to.y) + f.arc;
+      // 飛上轉盤：一開始最快（被彈出去）；飛回家：越掉越快，撞到格子再 Q 彈
+      const ease = f.kind === 'in' ? easeOutCubic : (v) => v * (0.5 + 0.5 * v);
       const at = (tt) => {
-        tt = easeOutCubic(clamp(tt, 0, 1));
+        tt = ease(clamp(tt, 0, 1));
         return [(1 - tt) * (1 - tt) * f.from.x + 2 * (1 - tt) * tt * mx + tt * tt * f.to.x,
           (1 - tt) * (1 - tt) * f.from.y + 2 * (1 - tt) * tt * my + tt * tt * f.to.y, tt];
       };
@@ -711,7 +789,11 @@ export class Game {
         this.bead(x, f.c, qx, qy, lerp(f.s0, f.s1, qt), 1 - j * 0.12, 0.34 / j);
       }
       const [px, py, et] = at(raw);
-      this.bead(x, f.c, px, py, lerp(f.s0, f.s1, et), 1 + Math.sin(et * Math.PI) * 0.25);
+      // 飛得越快拉得越長
+      const [qx, qy] = at(raw + 0.03);
+      const sz = lerp(f.s0, f.s1, et);
+      const st = clamp((Math.hypot(qx - px, qy - py) / sz) * 0.2, 0, 0.38);
+      this.beadDir(x, f.c, px, py, sz, Math.atan2(qy - py, qx - px), st, 1 + Math.sin(et * Math.PI) * 0.18);
     }
     // 特效
     for (const e of this.fx) {
@@ -745,39 +827,12 @@ export class Game {
     }
   }
 
-  // 每隔幾秒，一道光波從左上斜斜掃到右下：經過的珠珠微微鼓起、亮一下（對錯珠珠都一樣，不會洩漏答案）
-  _renderWave(x, now) {
-    const PERIOD = 9, DUR = 1.7;
-    let el = now - this.waveT0;
-    if (el < 0) return;
-    el %= PERIOD;
-    if (el > DUR) return;
-    const span = this.cols + this.rows + 4;
-    const front = (el / DUR) * span - 2;
-    const size = this.cs * BEAD;
-    for (let d = Math.max(0, Math.floor(front - 2)); d <= Math.min(this.cols + this.rows - 2, Math.ceil(front + 2)); d++) {
-      const k0 = 1 - Math.abs(d - front) / 2.2;
-      if (k0 <= 0) continue;
-      const k = k0 * k0 * (3 - 2 * k0);
-      for (let r = Math.max(0, d - this.cols + 1); r <= Math.min(this.rows - 1, d); r++) {
-        const i = r * this.cols + (d - r);
-        const c = this.cur[i];
-        if (c < 0 || this.anim.has(i)) continue;
-        const p = this.cellXY(i);
-        const sc = 1 + 0.1 * k;
-        this.bead(x, c, p.x, p.y, size, sc);
-        x.fillStyle = `rgba(255,255,255,${0.28 * k})`;
-        x.beginPath(); x.arc(p.x, p.y, size * 0.465 * sc, 0, Math.PI * 2); x.fill();
-      }
-    }
-  }
-
   // 隨機幾顆珠珠的亮點閃一下星光
   _renderTwinkles(x, now) {
     const tw = this.twinkles;
     if (now >= this.nextTw) {
-      this.nextTw = now + 0.18 + Math.random() * 0.3;
-      if (tw.length < 7) {
+      this.nextTw = now + 0.35 + Math.random() * 0.45;
+      if (tw.length < 4) {
         const i = (Math.random() * this.N) | 0;
         if (this.cur[i] >= 0) tw.push({ i, t0: now, dur: 0.7 + Math.random() * 0.4, rot: Math.random() * 0.6 });
       }
@@ -852,7 +907,14 @@ export class Game {
     for (let k = 0; k < this.cap; k++) {
       const p = this.slotPos(k);
       const c = this.slots[k];
-      if (c >= 0) this.bead(x, c, p.x, p.y + (this.fancy ? Math.sin(now * 6 + k * 1.3) * B.d * 0.06 : 0), B.d);
+      if (c >= 0) {
+        if (this.fancy) {
+          // 在轉盤上一路蹦蹦跳：碰到地面時壓扁
+          const h = Math.abs(Math.sin(now * 5 + k * 0.9));
+          const sq = Math.pow(1 - h, 5) * 0.26;
+          this.beadXY(x, c, p.x, p.y - h * B.d * 0.17 + sq * B.d * 0.465, B.d, 1 + sq, 1 - sq);
+        } else this.bead(x, c, p.x, p.y, B.d);
+      }
       else { x.fillStyle = 'rgba(150,130,200,.22)'; x.beginPath(); x.arc(p.x, p.y, B.d * 0.12, 0, Math.PI * 2); x.fill(); }
     }
     // 正上方送回標記 ⌃⌃

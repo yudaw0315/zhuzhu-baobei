@@ -1,15 +1,15 @@
 // 關卡難度與「調包」產生器
-import { clamp, mulberry32, shuffle } from './util.js?v=1212-175932';
-import { colorDiff } from './beads.js?v=1212-175932';
+import { clamp, mulberry32, shuffle } from './util.js?v=1212-180753';
+import { colorDiff } from './beads.js?v=1212-180753';
 
 export const CAMP_N = 999;
 
 // 闖關第 L 關的參數（第 1 關是教學）
 export function campaignParams(L) {
-  if (L <= 1) return { beads: 600, colors: 10, gmin: 3, gmax: 5, pairs: 10, cap: 32 };
+  if (L <= 1) return { beads: 480, colors: 10, gmin: 3, gmax: 5, pairs: 10, cap: 32 };
   const t = L - 2;
-  // 珠珠數量以「中、大」為原則：從約 430 顆（中）開始，慢慢變到約 760 顆（大）
-  const beads = Math.round(430 + 330 * (1 - Math.exp(-t / 90)));
+  // 珠珠要大顆好點：從約 340 顆開始，慢慢變到約 580 顆
+  const beads = Math.round(340 + 240 * (1 - Math.exp(-t / 90)));
   const colors = clamp(5 + Math.floor(t / 12), 5, 10);
   const gmax = clamp(Math.round(3 + t / 9), 3, 12);
   const gmin = clamp(Math.round(gmax * 0.4), 2, 5);
@@ -20,8 +20,8 @@ export function campaignParams(L) {
 }
 
 export const SIZES = {
-  m: { name: '中', beads: 430, colors: 8, gmin: 3, gmax: 8, frac: 0.3, cap: 36 },
-  l: { name: '大', beads: 720, colors: 10, gmin: 3, gmax: 11, frac: 0.34, cap: 38 },
+  m: { name: '中', beads: 340, colors: 8, gmin: 3, gmax: 8, frac: 0.3, cap: 36 },
+  l: { name: '大', beads: 560, colors: 10, gmin: 3, gmax: 11, frac: 0.34, cap: 38 },
 };
 
 // 隨機 BFS 長出同色區塊（BFS 前段一定連在一起）

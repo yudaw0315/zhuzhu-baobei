@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-175932';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-175932';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-175932';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-175932';
-import { Game } from './game.js?v=1212-175932';
-import { Chick } from './chick.js?v=1212-175932';
-import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-175932';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-175932';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-175932';
-import { CATALOG, MUSIC } from './catalog.js?v=1212-175932';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-180753';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-180753';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-180753';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-180753';
+import { Game } from './game.js?v=1212-180753';
+import { Chick } from './chick.js?v=1212-180753';
+import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-180753';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-180753';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-180753';
+import { CATALOG, MUSIC } from './catalog.js?v=1212-180753';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -88,10 +88,10 @@ function campaignItem(L, skip = 0) {
 
 // 名畫、卡通細節多：珠珠至少 480 顆、8 種顏色才認得出來；放錯的數量照原本難度算
 function artParams(p) {
-  if (p.pairs) return { ...p, beads: Math.max(p.beads, 480), colors: Math.max(p.colors, 8) };
+  if (p.pairs) return { ...p, beads: Math.max(p.beads, 400), colors: Math.max(p.colors, 8) };
   const avg = (p.gmin + p.gmax) / 2;
   const pairs = Math.max(4, Math.round((p.frac * Math.max(p.beads, 480)) / (2 * avg)));
-  return { ...p, beads: Math.max(p.beads, 480), colors: Math.max(p.colors, 8), pairs };
+  return { ...p, beads: Math.max(p.beads, 400), colors: Math.max(p.colors, 8), pairs };
 }
 
 // 這張圖打亂後放錯的珠珠夠不夠多（太簡單的圖，能換的地方太少，玩起來無聊）
