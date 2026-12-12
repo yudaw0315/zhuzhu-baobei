@@ -1740,73 +1740,67 @@ export const CATALOG = {
 export const MUSIC = {
  "tracks": [
   {
-   "name": "輕快出發",
-   "desc": "口哨、Hammond 風琴、管樂，120 BPM",
-   "dur": 94.5,
-   "src": "assets/m/d395f20d94.mp3"
+   "name": "陽光小樂隊",
+   "desc": "木吉他、貝斯和爵士鼓，輕快的拉丁風",
+   "dur": 114.8,
+   "src": "assets/m/69f90ae1c2.mp3"
   },
   {
-   "name": "口哨散步",
-   "desc": "木吉他刷弦、拍手、口哨，104 BPM",
-   "dur": 85.6,
-   "src": "assets/m/d28b2ee5db.mp3"
+   "name": "鄉村小路",
+   "desc": "吉他、貝斯和鼓，輕鬆的鄉村節奏",
+   "dur": 80.5,
+   "src": "assets/m/6a8b069d60.mp3"
   },
   {
-   "name": "管樂派對",
-   "desc": "放克吉他、管樂 riff、風琴，114 BPM",
-   "dur": 86.7,
-   "src": "assets/m/f4f91d9aa1.mp3"
+   "name": "拍拍吉他",
+   "desc": "木吉他邊彈邊敲，溫暖可愛",
+   "dur": 72.5,
+   "src": "assets/m/e04fc22abe.mp3"
   },
   {
-   "name": "追風單車",
-   "desc": "破音吉他衝刺、口哨副歌，136 BPM",
-   "dur": 90.7,
-   "src": "assets/m/5d705f8b2a.mp3"
+   "name": "午後吉他",
+   "desc": "木吉他和貝斯，暖暖的午後",
+   "dur": 135.3,
+   "src": "assets/m/57658a3178.mp3"
   },
   {
-   "name": "慢慢來",
-   "desc": "電鋼琴、刷鼓、口哨，輕鬆 90 BPM",
-   "dur": 98.5,
-   "src": "assets/m/27694db6cb.mp3"
+   "name": "烏克麗麗",
+   "desc": "烏克麗麗獨奏，輕柔小品",
+   "dur": 58.7,
+   "src": "assets/m/277ded6784.mp3"
   }
  ],
  "credits": [
   {
-   "title": "Long Whistle #1（口哨）",
-   "author": "J_Bond",
+   "title": "Mi Amore（陽光小樂隊）",
+   "author": "BaDoink",
    "license": "CC0",
-   "source": "https://freesound.org/people/J_Bond/sounds/132295"
+   "source": "https://freesound.org/people/BaDoink/sounds/560986"
   },
   {
-   "title": "Old School Brass Stab（管樂）",
-   "author": "SirCartaux",
+   "title": "Free Loopable Country Style Music（鄉村小路）",
+   "author": "Geoff-Bremner-Audio",
    "license": "CC0",
-   "source": "https://freesound.org/people/SirCartaux/sounds/730339"
+   "source": "https://freesound.org/people/Geoff-Bremner-Audio/sounds/709497"
   },
   {
-   "title": "Brass Sting 1（管樂）",
-   "author": "nomiqbomi",
+   "title": "HappyTaps（拍拍吉他）",
+   "author": "Bigvegie",
    "license": "CC0",
-   "source": "https://freesound.org/people/nomiqbomi/sounds/578589"
+   "source": "https://freesound.org/people/Bigvegie/sounds/682158"
   },
   {
-   "title": "FX_HAMMOND_M100_FLUTE_C（Hammond 風琴）",
-   "author": "Olichite",
+   "title": "upbeat acoustic guitar soundtrack for film（午後吉他）",
+   "author": "guitarman213",
    "license": "CC0",
-   "source": "https://freesound.org/people/Olichite/sounds/244711"
+   "source": "https://freesound.org/people/guitarman213/sounds/708526"
   },
   {
-   "title": "Funk guitar in E 1 bar 114b（放克吉他）",
-   "author": "Sub-d",
+   "title": "Ukulele（烏克麗麗）",
+   "author": "Astounded",
    "license": "CC0",
-   "source": "https://freesound.org/people/Sub-d/sounds/47038"
-  },
-  {
-   "title": "E Note（吉他單音）",
-   "author": "guitarmaster",
-   "license": "CC0",
-   "source": "https://freesound.org/people/guitarmaster/sounds/56119"
+   "source": "https://freesound.org/people/Astounded/sounds/484844"
   }
  ],
- "note": "原創曲（本專案自製）。樂器聲由 earshot 即時生成，另用 Openverse 上 CC0 授權的錄音素材（下列）。"
+ "note": "5 首都是真人用真實樂器演奏的錄音，取自 Openverse（Freesound 上 CC0 授權，下列）。本專案只做了剪接、柔化高音和統一音量。"
 };

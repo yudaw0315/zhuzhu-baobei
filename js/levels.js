@@ -1,6 +1,6 @@
 // 關卡難度與「調包」產生器
-import { clamp, mulberry32, shuffle } from './util.js?v=1212-150505';
-import { colorDiff } from './beads.js?v=1212-150505';
+import { clamp, mulberry32, shuffle } from './util.js?v=1212-153736';
+import { colorDiff } from './beads.js?v=1212-153736';
 
 export const CAMP_N = 999;
 
