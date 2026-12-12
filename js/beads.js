@@ -1,5 +1,5 @@
 // 圖片 → 珠珠格子（自動挑顏色）
-import { mulberry32, clamp } from './util.js?v=1212-174617';
+import { mulberry32, clamp } from './util.js?v=1212-175932';
 
 const LUT = new Float32Array(256);
 for (let i = 0; i < 256; i++) {
@@ -343,6 +343,15 @@ export function drawGridThumb(canvas, grid, cssSize) {
     x.arc((i % grid.cols + 0.5) * cs, (Math.floor(i / grid.cols) + 0.5) * cs, cs * 0.45, 0, Math.PI * 2);
     x.fill();
     if (cs >= 4) x.stroke();
+  }
+  // 小亮點，縮圖的珠珠也有光澤
+  if (cs >= 5) {
+    x.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < grid.cells.length; i++) {
+      x.beginPath();
+      x.arc((i % grid.cols + 0.36) * cs, (Math.floor(i / grid.cols) + 0.34) * cs, cs * 0.1, 0, Math.PI * 2);
+      x.fill();
+    }
   }
 }
 

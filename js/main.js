@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-174617';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-174617';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-174617';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-174617';
-import { Game } from './game.js?v=1212-174617';
-import { Chick } from './chick.js?v=1212-174617';
-import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-174617';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-174617';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-174617';
-import { CATALOG, MUSIC } from './catalog.js?v=1212-174617';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-175932';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-175932';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-175932';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-175932';
+import { Game } from './game.js?v=1212-175932';
+import { Chick } from './chick.js?v=1212-175932';
+import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-175932';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-175932';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-175932';
+import { CATALOG, MUSIC } from './catalog.js?v=1212-175932';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -62,7 +62,7 @@ function closeModal() { $('#modal').hidden = true; }
 function setCoins() { $$('.coinN').forEach((e) => { e.textContent = D.coins; }); }
 function applySettings() {
   setAudio({ sound: D.settings.sound, music: D.settings.music, vibe: D.settings.vibe });
-  if (game) game.speed = D.settings.fast ? 1.6 : 1;
+  if (game) { game.speed = D.settings.fast ? 1.6 : 1; game.fancy = D.settings.fx !== false; }
   document.body.classList.toggle('night', !!D.settings.night);
 }
 
@@ -200,6 +200,7 @@ async function play(spec) {
   if (!game) game = new Game($('#cv'), hooks);
   game.load(level, saved);
   game.speed = D.settings.fast ? 1.6 : 1;
+  game.fancy = D.settings.fx !== false;
   game.start();
   lastPick = performance.now();
   $('#gTimer').textContent = fmtTime(game.elapsed);
@@ -420,7 +421,7 @@ function openSettings() {
   const row = (k, label) => `<label class="switch"><span>${label}</span><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
   modal({
     title: '設定',
-    html: row('sound', '🔊 音效') + row('music', '🎵 背景音樂') + row('vibe', '📳 震動（Android）') + row('fast', '⏩ 轉盤轉快一點') + row('night', '🌙 夜間模式'),
+    html: row('sound', '🔊 音效') + row('music', '🎵 背景音樂') + row('vibe', '📳 震動（Android）') + row('fast', '⏩ 轉盤轉快一點') + row('fx', '✨ 珠珠閃亮動態') + row('night', '🌙 夜間模式'),
     buttons: [
       { label: '🎵 選背景音樂', cls: 'ghost', onClick: openPlayer },
       { label: '📜 素材來源', cls: 'ghost', onClick: openCredits },

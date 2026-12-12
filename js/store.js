@@ -4,7 +4,7 @@ const KEY = 'zzbb-v1';
 const DEFAULT = {
   coins: 200,
   level: 1,
-  settings: { sound: true, music: true, vibe: true, fast: false, track: 0, mmode: 'all', mvol: 0.7 },
+  settings: { sound: true, music: true, vibe: true, fast: false, fx: true, track: 0, mmode: 'all', mvol: 0.7 },
   done: {},      // 完成過的圖：id → 時間
   saves: {},     // 關卡 key → 進度
   seen: {},      // 看過的提示
