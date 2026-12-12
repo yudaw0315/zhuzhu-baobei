@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="珠珠寶貝：點一串珠珠，轉盤幫你送回家">
+<meta name="theme-color" content="#ffd9ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="珠珠寶貝">
+<title>珠珠寶貝</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true">
+  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
+
+<main id="app">
+  <!-- 首頁 -->
+  <section id="home" class="screen on">
+    <div class="topbar">
+      <div class="coins">🪙 <b class="coinN">0</b></div>
+      <button class="icon-btn" data-act="settings" aria-label="設定">⚙️</button>
+    </div>
+    <h1 class="logo" aria-label="珠珠寶貝">
+      <span style="--c:#ff7fb0;--d:0s">珠</span><span style="--c:#ffbf3c;--d:.12s">珠</span><span style="--c:#5fd6b0;--d:.24s">寶</span><span style="--c:#7cb8ff;--d:.36s">貝</span>
+    </h1>
+    <p class="tagline">點一串珠珠，轉盤幫你送回家</p>
+    <div id="homeChick" class="chick-stage big"></div>
+    <button class="big-btn" data-act="play">開始闖關<small id="homeLevel">第 1 關</small></button>
+    <div class="menu-grid">
+      <button class="card-btn" data-act="albums"><em>🖼️</em><span>主題圖庫</span></button>
+      <button class="card-btn" data-act="mine"><em>📷</em><span>我的關卡</span></button>
+      <button class="card-btn" data-act="collection"><em>📒</em><span>收藏冊</span></button>
+    </div>
+    <p class="ver" id="ver"></p>
+  </section>
+
+  <!-- 主題圖庫 -->
+  <section id="albums" class="screen">
+    <header class="bar"><button class="back" data-act="home" aria-label="返回">‹</button><h2>主題圖庫</h2><div class="coins">🪙 <b class="coinN">0</b></div></header>
+    <div id="themeList" class="theme-list"></div>
+  </section>
+  <section id="album" class="screen">
+    <header class="bar"><button class="back" data-act="back-albums" aria-label="返回">‹</button><h2 id="albumTitle"></h2><div class="coins">🪙 <b class="coinN">0</b></div></header>
+    <div id="albumGrid" class="thumb-grid"></div>
+  </section>
+
+  <!-- 我的關卡 -->
+  <section id="mine" class="screen">
+    <header class="bar"><button class="back" data-act="home" aria-label="返回">‹</button><h2>我的關卡</h2><div class="coins">🪙 <b class="coinN">0</b></div></header>
+    <button id="mineAdd" class="big-btn small">＋ 從相簿加入照片</button>
+    <input id="mineFile" type="file" accept="image/*" multiple hidden>
+    <p class="note">🔒 照片只存在這支手機裡，不會上傳到網站，別人看不到。可以一次選很多張。</p>
+    <p id="mineEmpty" class="muted center">還沒有自己的關卡，加幾張喜歡的照片吧！</p>
+    <div id="mineGrid" class="thumb-grid"></div>
+  </section>
+
+  <!-- 裁切 -->
+  <section id="editor" class="screen">
+    <header class="bar"><button class="back" data-act="editor-cancel" aria-label="返回">‹</button><h2>調整圖片</h2><span></span></header>
+    <div id="cropStage" class="crop-stage"><img id="cropImg" alt=""><div id="cropFrame" class="crop-frame"></div></div>
+    <p class="muted center small">拖曳移動・兩指縮放</p>
+    <div id="ratioSeg" class="seg"><button data-r="0.8" class="on">直式</button><button data-r="1">方形</button><button data-r="1.25">橫式</button></div>
+    <div class="editor-row">
+      <canvas id="minePreview"></canvas>
+      <div class="editor-side">
+        <label class="field">名稱<input id="mineName" maxlength="14"></label>
+        <button id="mineSave" class="btn">儲存</button>
+        <button class="btn ghost" data-act="editor-cancel">取消</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 收藏冊 -->
+  <section id="collection" class="screen">
+    <header class="bar"><button class="back" data-act="home" aria-label="返回">‹</button><h2>收藏冊</h2><span id="collCount" class="pill"></span></header>
+    <p id="collEmpty" class="muted center">完成的圖會收在這裡喔！</p>
+    <div id="collGrid" class="thumb-grid"></div>
+  </section>
+
+  <!-- 遊戲 -->
+  <section id="game" class="screen">
+    <header class="game-top">
+      <button class="back" data-act="quit" aria-label="離開">‹</button>
+      <div class="g-title" id="gTitle"></div>
+      <div class="g-timer">⏱ <b id="gTimer">00:00</b></div>
+      <div class="coins">🪙 <b class="coinN">0</b></div>
+    </header>
+    <div class="stage"><canvas id="cv"></canvas><div id="loading" class="loading" hidden><i></i><i></i><i></i></div></div>
+    <footer class="game-bottom">
+      <div id="gameChick" class="chick-stage"></div>
+      <div class="boosters">
+        <button data-boost="hint"><em>💡</em><span>提示</span><small>30</small></button>
+        <button data-boost="magnet"><em>🧲</em><span>磁鐵</span><small>60</small></button>
+        <button data-boost="cap"><em>➕</em><span>12 格</span><small>80</small></button>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<div id="modal" hidden>
+  <div class="modal-card">
+    <h3 class="m-title"></h3>
+    <div class="m-body"></div>
+    <div class="m-btns"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<div id="updateBar" hidden>✨ 有新版本，正在更新…</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
