@@ -1,8 +1,8 @@
 // 「我的關卡」：從手機相簿選圖 → 裁切 → 存在本機（不會上傳）
-import { $, clamp, esc } from './util.js?v=1212-180753';
-import { mine, db, askPersist } from './store.js?v=1212-180753';
-import { loadImage, makeGrid, drawGridThumb } from './beads.js?v=1212-180753';
-import { SIZES } from './levels.js?v=1212-180753';
+import { $, clamp, esc } from './util.js?v=1212-230926';
+import { mine, db, askPersist } from './store.js?v=1212-230926';
+import { loadImage, makeGrid, drawGridThumb } from './beads.js?v=1212-230926';
+import { SIZES } from './levels.js?v=1212-230926';
 
 let ui = null;           // main.js 給的介面工具
 const urls = new Map();  // id → blob URL

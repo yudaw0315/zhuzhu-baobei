@@ -1,5 +1,5 @@
 // 圖片 → 珠珠格子（自動挑顏色）
-import { mulberry32, clamp } from './util.js?v=1212-180753';
+import { mulberry32, clamp } from './util.js?v=1212-230926';
 
 const LUT = new Float32Array(256);
 for (let i = 0; i < 256; i++) {
@@ -136,6 +136,14 @@ export function drawOriginal(ctx, img, opt, x, y, w, h) {
   if (opt.mode === 'icon' && !opt.crop) {
     ctx.fillStyle = `rgb(${opt.bg || [255, 255, 255]})`;
     ctx.fillRect(x, y, w, h);
+    // 兩色格子布底（跟珠珠版一樣，2×2 顆一格）
+    if (opt.bg2 && opt.cols && opt.rows) {
+      ctx.fillStyle = `rgb(${opt.bg2})`;
+      const cw = w / opt.cols, ch = h / opt.rows;
+      for (let by = 0; by < opt.rows; by += 2) for (let bx = 0; bx < opt.cols; bx += 2) {
+        if (((bx >> 1) + (by >> 1)) & 1) ctx.fillRect(x + bx * cw, y + by * ch, Math.min(2, opt.cols - bx) * cw + 0.5, Math.min(2, opt.rows - by) * ch + 0.5);
+      }
+    }
     const pad = 0.1, bw = w * (1 - 2 * pad), bh = h * (1 - 2 * pad);
     const sc = Math.min(bw / g.sw, bh / g.sh), dw = g.sw * sc, dh = g.sh * sc;
     ctx.drawImage(img, g.sx, g.sy, g.sw, g.sh, x + (w - dw) / 2, y + (h - dh) / 2 + h * 0.02, dw, dh);
@@ -321,7 +329,78 @@ export function makeGrid(img, opt) {
     const L = sum[p * 4] / c, A = sum[p * 4 + 1] / c * boost, B = sum[p * 4 + 2] / c * boost;
     palette.push(fromOklab(clamp(L, 0.12, 0.97), A, B));
   }
-  return { cols, rows, cells: out, palette };
+  const grid = { cols, rows, cells: out, palette };
+  const skip = new Set();
+  if (opt.mode === 'icon' && !opt.crop && opt.bg) for (const k of addGingham(grid, opt.bg)) skip.add(k);
+  splitDominant(grid, skip);
+  return grid;
+}
+
+// 格子布第二個底色（比 BG2 鮮豔一點，跟淺色底才分得開）
+const BG3 = [
+  [255, 160, 190], [130, 185, 255], [130, 215, 160], [255, 200, 90],
+  [185, 150, 255], [100, 205, 205], [255, 165, 120], [240, 140, 230],
+];
+const labOf = (c) => { const a = new Float32Array(3); toOklab(c[0], c[1], c[2], a, 0); return a; };
+const labD = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const inChecker = (x, y) => ((x >> 1) + (y >> 1)) & 1;
+
+// 圖示的底色常常佔一大半；同一種顏色超過一半，就沒辦法「每顆都放錯」。
+// 所以把底色鋪成兩色格子布（2×2 顆一格），每種顏色都不會超過一半
+function addGingham(grid, bg) {
+  const { cols, rows, cells, palette } = grid;
+  const pl = palette.map(labOf), bl = labOf(bg);
+  let bi = 0;
+  for (let k = 1; k < pl.length; k++) if (labD(pl[k], bl) < labD(pl[bi], bl)) bi = k;
+  let n = 0;
+  for (const c of cells) if (c === bi) n++;
+  if (n < cells.length * 0.3) return []; // 底色不多就不用
+  // 第二個底色：先要跟第一個底色差很多（放錯才看得出來），再盡量不像圖裡其他顏色
+  let best = BG3[0], bs = -Infinity;
+  for (const cand of BG3) {
+    const cl = labOf(cand);
+    let m = Infinity;
+    for (let k = 0; k < pl.length; k++) if (k !== bi) m = Math.min(m, labD(cl, pl[k]));
+    const s = Math.min(labD(cl, pl[bi]), 0.2) * 2 + Math.min(m, 0.15);
+    if (s > bs) { bs = s; best = cand; }
+  }
+  const k2 = palette.length;
+  palette.push(best.slice());
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const i = y * cols + x;
+    if (cells[i] === bi && inChecker(x, y)) cells[i] = k2;
+  }
+  grid.bg2 = best;
+  return [bi, k2]; // 格子布的兩個顏色本來就分得很開，不用再拆
+}
+
+// 某個顏色佔太多（例如大片天空、深色背景）：那個顏色的一半格子換成深一點／淺一點的同色，
+// 不然全部錯開以後，這個顏色的珠珠會在別的地方連成一大片
+function splitDominant(grid, skip) {
+  const { cols, rows, cells, palette } = grid;
+  const N = cells.length;
+  const K0 = palette.length;
+  for (let k = 0; k < K0; k++) {
+    if (skip.has(k)) continue;
+    let n = 0, n1 = 0, n2 = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (cells[y * cols + x] !== k) continue;
+      n++;
+      if (inChecker(x, y)) n1++;
+      if ((y >> 1) & 1) n2++;
+    }
+    if (n <= N * 0.3) continue;
+    // 用 2×2 棋盤格分；分得太不平均就改用每兩排分
+    const useChecker = Math.abs(n1 - n / 2) <= Math.abs(n2 - n / 2);
+    const a = labOf(palette[k]);
+    const L = a[0] > 0.6 ? a[0] - 0.13 : a[0] + 0.13;
+    const k2 = palette.length;
+    palette.push(fromOklab(L, a[1], a[2]));
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const i = y * cols + x;
+      if (cells[i] === k && (useChecker ? inChecker(x, y) : (y >> 1) & 1)) cells[i] = k2;
+    }
+  }
 }
 
 // 用珠珠畫縮圖
@@ -343,15 +422,6 @@ export function drawGridThumb(canvas, grid, cssSize) {
     x.arc((i % grid.cols + 0.5) * cs, (Math.floor(i / grid.cols) + 0.5) * cs, cs * 0.45, 0, Math.PI * 2);
     x.fill();
     if (cs >= 4) x.stroke();
-  }
-  // 小亮點，縮圖的珠珠也有光澤
-  if (cs >= 5) {
-    x.fillStyle = 'rgba(255,255,255,.55)';
-    for (let i = 0; i < grid.cells.length; i++) {
-      x.beginPath();
-      x.arc((i % grid.cols + 0.36) * cs, (Math.floor(i / grid.cols) + 0.34) * cs, cs * 0.1, 0, Math.PI * 2);
-      x.fill();
-    }
   }
 }
 

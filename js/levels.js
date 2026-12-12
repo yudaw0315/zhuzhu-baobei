@@ -1,27 +1,26 @@
-// 關卡難度與「調包」產生器
-import { clamp, mulberry32, shuffle } from './util.js?v=1212-180753';
-import { colorDiff } from './beads.js?v=1212-180753';
+// 關卡難度與「全部打亂」產生器
+import { clamp, mulberry32, shuffle } from './util.js?v=1212-230926';
+import { colorDiff } from './beads.js?v=1212-230926';
 
 export const CAMP_N = 999;
+// 一次最多點起幾顆
+export const MAX_PICK = 5;
 
 // 闖關第 L 關的參數（第 1 關是教學）
 export function campaignParams(L) {
-  if (L <= 1) return { beads: 480, colors: 10, gmin: 3, gmax: 5, pairs: 10, cap: 32 };
+  if (L <= 1) return { beads: 480, colors: 10, cap: 32 };
   const t = L - 2;
   // 珠珠要大顆好點：從約 340 顆開始，慢慢變到約 580 顆
   const beads = Math.round(340 + 240 * (1 - Math.exp(-t / 90)));
   const colors = clamp(5 + Math.floor(t / 12), 5, 10);
-  const gmax = clamp(Math.round(3 + t / 9), 3, 12);
-  const gmin = clamp(Math.round(gmax * 0.4), 2, 5);
-  // 放錯的比例：一開始約 1/4，越後面越多（最多約 2/5）
-  const frac = 0.24 + 0.16 * (1 - Math.exp(-t / 90));
-  const slack = Math.round(8 + 28 * Math.exp(-t / 60));
-  return { beads, colors, gmin, gmax, frac, cap: 2 * gmax + slack };
+  // 轉盤容量：一開始很寬鬆（44 格），越後面越緊（最少 26 格）
+  const cap = Math.round(26 + 18 * Math.exp(-t / 60));
+  return { beads, colors, cap };
 }
 
 export const SIZES = {
-  m: { name: '中', beads: 340, colors: 8, gmin: 3, gmax: 8, frac: 0.3, cap: 36 },
-  l: { name: '大', beads: 560, colors: 10, gmin: 3, gmax: 11, frac: 0.34, cap: 38 },
+  m: { name: '中', beads: 340, colors: 8, cap: 34 },
+  l: { name: '大', beads: 560, colors: 10, cap: 36 },
 };
 
 // 隨機 BFS 長出同色區塊（BFS 前段一定連在一起）
@@ -43,20 +42,21 @@ function grow(seed, ok, size, cols, rows, rng) {
   return out;
 }
 
-// 把成對、同樣大小的兩塊互換顏色。不同對之間不相鄰，所以每一串大小都 ≤ gmax
-// 只交換「看起來差很多」的兩種顏色，而且換過去的顏色跟周圍也要差很多，
-// 這樣放錯的珠珠一定看得出來，靠眼力和腦袋找，不用任何提示
+// 把整盤珠珠全部打亂：每一顆都不在自己的位置上。
+// 做法是「整盤成對互換」：把圖切成一小塊一小塊（1～5 顆、底色相同），
+// 兩塊大小一樣、顏色差很多的互換顏色。所以看到一串粉紅珠珠放在藍色方塊上，
+// 附近就會有一串藍珠珠放在粉紅方塊上，兩串都拿起來就能互相回家。
+// - 每種顏色的總數不變，每顆珠珠都有家可以回
+// - 同色相連的一串最多 5 顆（一次點得完），也盡量不跟別串黏在一起
+// - 先找附近、顏色差很多的配對，找不到才慢慢放寬；同一關每次打亂都一樣
 export function scramble(grid, p, seed) {
   const { cols, rows, cells, palette } = grid;
   const N = cols * rows;
   const K = palette.length;
   const rng = mulberry32(seed);
   const cur = Int8Array.from(cells);
-  const blocked = new Uint8Array(N); // 已換過的格子＋旁邊一圈（嚴格階段用）
-  const used = new Uint8Array(N);    // 已換過的格子（寬鬆階段用）
+  const used = new Uint8Array(N);
   const dist = Array.from({ length: K }, (_, a) => Array.from({ length: K }, (_, b) => (a === b ? 0 : colorDiff(palette[a], palette[b]))));
-  const avg = (p.gmin + p.gmax) / 2;
-  const want = p.pairs || Math.max(1, Math.round((p.frac * N) / (2 * avg)));
   const nbs = (i) => {
     const x = i % cols, out = [];
     if (x > 0) out.push(i - 1);
@@ -65,63 +65,80 @@ export function scramble(grid, p, seed) {
     if (i + cols < N) out.push(i + cols);
     return out;
   };
-  const block = (i) => { used[i] = 1; blocked[i] = 1; for (const j of nbs(i)) blocked[j] = 1; };
-  // 區塊換成顏色 c 之後，跟它旁邊（區塊外）原本的顏色都要差夠多
-  const standsOut = (R, c, T) => {
-    const inR = new Set(R);
-    for (const i of R) for (const j of nbs(i)) if (!inR.has(j) && dist[c][cells[j]] < T) return false;
-    return true;
+  // R 換成顏色 c 以後，跟旁邊「已經換過、也是 c」的珠珠連成的一串有幾顆（數到 MAX_PICK+1 就停）
+  const joinSize = (R, c) => {
+    const seen = new Set(R), q = R.slice();
+    for (let h = 0; h < q.length && q.length <= MAX_PICK; h++) {
+      for (const j of nbs(q[h])) if (!seen.has(j) && used[j] && cur[j] === c && cells[j] !== c) { seen.add(j); q.push(j); }
+    }
+    return q.length;
   };
-  // 換完之後不能跟「同顏色、也放錯」的珠珠黏在一起（不然會變成一大串）
-  const noMerge = (R, c) => {
-    const inR = new Set(R);
-    for (const i of R) for (const j of nbs(i)) if (!inR.has(j) && cur[j] === c && cells[j] !== c) return false;
-    return true;
+  // 連起來最多 MAX_PICK 顆就可以（零散的珠珠併進旁邊的串，少點幾下）
+  const noMerge = (R, c) => joinSize(R, c) <= MAX_PICK;
+  const touches = (A, B) => {
+    const inA = new Set(A);
+    return B.some((i) => nbs(i).some((j) => inA.has(j)));
   };
-  let made = 0;
-  // 先用很嚴格的「差很多、四周乾淨」，不夠多才放寬。
-  // 最後兩段（loose）：每格底下有正確顏色的方塊，放錯的一定看得出來，所以放錯的可以靠近彼此
-  for (const [T, nf, loose] of [[0.24, 0.85], [0.19, 0.85], [0.15, 0.8], [0.12, 0.7], [0.15, 0, true], [0.1, 0, true]]) {
-    const busy = loose ? used : blocked;
-    for (let tries = 0; made < want && tries < want * 150; tries++) {
-      const s1 = Math.floor(rng() * N);
-      if (busy[s1]) continue;
-      const c1 = cells[s1];
-      const size = p.gmin + Math.floor(rng() * (p.gmax - p.gmin + 1));
-      const R1 = grow(s1, (j) => !busy[j] && cells[j] === c1, size, cols, rows, rng);
-      if (R1.length < p.gmin) continue;
+  const order = shuffle(Array.from({ length: N }, (_, i) => i), rng);
+  // [顏色至少差多少, 一塊最少幾顆, 找配對的半徑, 兩塊可不可以相鄰, 要不要檢查黏串]
+  const PHASES = [
+    [0.2, 3, 5, false, true], [0.16, 3, 7, false, true], [0.13, 2, 8, false, true],
+    [0.1, 2, 11, true, true], [0.06, 1, 14, true, true], [0.06, 1, 99, true, true], [0.06, 1, 99, true, false],
+  ];
+  for (const [T, smin, rad, adj, merge] of PHASES) {
+    for (const s1 of order) {
+      if (used[s1]) continue;
+      const a = cells[s1];
+      const want = MAX_PICK - (rng() < 0.35 ? 1 : 0) - (rng() < 0.2 ? 1 : 0); // 多半 4～5 顆
+      const R1 = grow(s1, (j) => !used[j] && cells[j] === a, want, cols, rows, rng);
+      if (R1.length < smin) continue;
       const in1 = new Set(R1);
-      const rad = Math.max(4, p.gmax + 2);
       const x1 = s1 % cols, y1 = (s1 / cols) | 0;
       const cand = [];
-      const local = rng() < (T > 0.14 ? 0.85 : 0.5);
-      for (let y = 0; y < rows; y++) {
-        if (local && Math.abs(y - y1) > rad) continue;
-        for (let x = 0; x < cols; x++) {
-          if (local && Math.abs(x - x1) > rad) continue;
+      for (let y = Math.max(0, y1 - rad); y <= Math.min(rows - 1, y1 + rad); y++) {
+        for (let x = Math.max(0, x1 - rad); x <= Math.min(cols - 1, x1 + rad); x++) {
           const j = y * cols + x;
-          if (!busy[j] && !in1.has(j) && dist[c1][cells[j]] >= T) cand.push(j);
+          if (!used[j] && !in1.has(j) && cells[j] !== a && dist[a][cells[j]] >= T) cand.push(j);
         }
       }
-      if (!cand.length) continue;
-      const s2 = cand[Math.floor(rng() * cand.length)];
-      const c2 = cells[s2];
-      const R2 = grow(s2, (j) => !busy[j] && !in1.has(j) && cells[j] === c2, R1.length, cols, rows, rng);
-      if (R2.length < p.gmin) continue;
-      const m = Math.min(R1.length, R2.length);
-      const A = R1.slice(0, m), B = R2.slice(0, m);
-      if (!standsOut(A, c2, T * nf) || !standsOut(B, c1, T * nf)) continue;
-      if (loose && (!noMerge(A, c2) || !noMerge(B, c1))) continue;
-      // 兩塊也不能碰在一起（不然看起來只是邊界移動）
-      const inA = new Set(A);
-      if (B.some((i) => nbs(i).some((j) => inA.has(j)))) continue;
-      for (const i of A) cur[i] = c2;
-      for (const i of B) cur[i] = c1;
-      for (const i of A) block(i);
-      for (const i of B) block(i);
-      made++;
+      shuffle(cand, rng);
+      // 嚴格階段：找到第一個能配的就換；小塊階段：多看幾個，挑「能併進旁邊的串」的
+      const look = smin <= 2 ? 40 : 12;
+      let pick = null, ps = -Infinity;
+      for (let n = 0; n < Math.min(cand.length, look); n++) {
+        const s2 = cand[n], b = cells[s2];
+        const R2 = grow(s2, (j) => !used[j] && !in1.has(j) && cells[j] === b, R1.length, cols, rows, rng);
+        const m = Math.min(R1.length, R2.length);
+        if (m < smin) continue;
+        const A = R1.slice(0, m), B = R2.slice(0, m);
+        if (!adj && touches(A, B)) continue;
+        const ja = joinSize(A, b), jb = joinSize(B, a);
+        if (merge && (ja > MAX_PICK || jb > MAX_PICK)) continue;
+        const sc = m * 2 + dist[a][b] * 4 + (ja > m && ja <= MAX_PICK ? 2 : 0) + (jb > m && jb <= MAX_PICK ? 2 : 0);
+        if (sc > ps) { ps = sc; pick = [A, B, b]; }
+        if (smin > 2) break;
+      }
+      if (pick) {
+        const [A, B, b] = pick;
+        for (const i of A) { cur[i] = b; used[i] = 1; }
+        for (const i of B) { cur[i] = a; used[i] = 1; }
+      }
     }
-    if (made >= want) break;
+  }
+  // 剩下湊不成對的（通常是同一種顏色剩幾顆）：跟已經換過的珠珠交換，也能全部錯開
+  for (const x of order) {
+    if (cur[x] !== cells[x]) continue;
+    const a = cells[x];
+    let best = -1, bs = -Infinity;
+    for (let y = 0; y < N; y++) {
+      const c = cur[y];
+      if (y === x || c === a || cells[y] === a || c === cells[y]) continue;
+      used[x] = 0;
+      const s = dist[c][a] + dist[a][cells[y]] - (noMerge([x], c) ? 0 : 1) - (noMerge([y], a) ? 0 : 1);
+      if (s > bs) { bs = s; best = y; }
+    }
+    if (best < 0) continue;
+    cur[x] = cur[best]; cur[best] = a; used[x] = 1;
   }
   return cur;
 }

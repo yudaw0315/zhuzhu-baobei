@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-180753';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-180753';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-180753';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-180753';
-import { Game } from './game.js?v=1212-180753';
-import { Chick } from './chick.js?v=1212-180753';
-import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-180753';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-180753';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-180753';
-import { CATALOG, MUSIC } from './catalog.js?v=1212-180753';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-230926';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-230926';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-230926';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-230926';
+import { Game } from './game.js?v=1212-230926';
+import { Chick } from './chick.js?v=1212-230926';
+import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-230926';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-230926';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-230926';
+import { CATALOG, MUSIC } from './catalog.js?v=1212-230926';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -17,7 +17,7 @@ let current = null;       // 目前關卡 spec
 let game = null;
 let homeChick, gameChick;
 let lastPick = 0; // 上次拿起放錯珠珠的時間（5 秒沒動作，小雞就跳舞打氣）
-const CHEERS = ['加油加油！💪', '找找看，哪顆珠珠和底下方塊顏色不一樣？', '有些珠珠跑錯家了，仔細看～', '你可以的！我幫你跳舞 💃', '慢慢來，一串一串拿～', '先拿能送回家的顏色！'];
+const CHEERS = ['加油加油！💪', '轉盤上是什麼顏色，就去拿那個顏色方塊上的珠珠～', '每顆珠珠都跑錯家了，幫它們搬回去～', '你可以的！我幫你跳舞 💃', '慢慢來，一次最多拿 5 顆～', '先拿能送回家的顏色！'];
 function cheer() {
   lastPick = performance.now();
   if (!game.tut) gameChick.say(CHEERS[Math.floor(Math.random() * CHEERS.length)], 2600);
@@ -86,31 +86,26 @@ function campaignItem(L, skip = 0) {
   return list[(Math.floor(n / 2) + skip * 11) % list.length];
 }
 
-// 名畫、卡通細節多：珠珠至少 480 顆、8 種顏色才認得出來；放錯的數量照原本難度算
+// 名畫、卡通細節多：珠珠至少 400 顆、8 種顏色才認得出來
 function artParams(p) {
-  if (p.pairs) return { ...p, beads: Math.max(p.beads, 400), colors: Math.max(p.colors, 8) };
-  const avg = (p.gmin + p.gmax) / 2;
-  const pairs = Math.max(4, Math.round((p.frac * Math.max(p.beads, 480)) / (2 * avg)));
-  return { ...p, beads: Math.max(p.beads, 400), colors: Math.max(p.colors, 8), pairs };
+  return { ...p, beads: Math.max(p.beads, 400), colors: Math.max(p.colors, 8) };
 }
 
-// 這張圖打亂後放錯的珠珠夠不夠多（太簡單的圖，能換的地方太少，玩起來無聊）
-function richness(level, p) {
+// 這張圖打亂後是不是每顆都放錯了（某個顏色超過一半的圖，沒辦法全部錯開，就換一張）
+function richness(level) {
   const { grid, cur } = level;
   let wrong = 0;
   for (let i = 0; i < cur.length; i++) if (cur[i] !== grid.cells[i]) wrong++;
-  const avg = (p.gmin + p.gmax) / 2;
-  const want = (p.pairs || Math.max(1, Math.round((p.frac * cur.length) / (2 * avg)))) * 2 * avg;
-  return (grid.palette.length >= 4 ? 1 : 0.5) * Math.min(1, wrong / want);
+  return (grid.palette.length >= 4 ? 1 : 0.5) * (wrong / cur.length);
 }
 async function buildCampaign(spec) {
   let best = [spec, await buildLevel(spec)];
-  let score = richness(best[1], spec.p);
-  for (let skip = 1; skip <= 6 && score < 0.7; skip++) {
+  let score = richness(best[1]);
+  for (let skip = 1; skip <= 6 && score < 0.999; skip++) {
     const s2 = campaignSpec(spec.L, skip);
     try {
       const l2 = await buildLevel(s2);
-      const sc = richness(l2, s2.p);
+      const sc = richness(l2);
       if (sc > score) { best = [s2, l2]; score = sc; }
     } catch (e) { /* 這張載不到就跳過 */ }
   }
@@ -131,7 +126,7 @@ async function buildLevel(spec) {
   const opt = { mode: icon ? 'icon' : 'photo', bg: icon ? pickBgFor(img, seed) : null, crop: spec.crop || null };
   const grid = makeGrid(img, { ...opt, beads: spec.p.beads, colors: spec.p.colors, seed });
   const cur = scramble(grid, spec.p, seed);
-  return { key: spec.key, grid, cur, cap: spec.p.cap, img, opt, tutorial: !!spec.tutorial, sig: hashArr(grid.cells) ^ grid.cols };
+  return { key: spec.key, grid, cur, cap: spec.p.cap, img, opt, tutorial: !!spec.tutorial, sig: (hashArr(grid.cells) ^ grid.cols ^ 0x2f1d00) >>> 0 };
 }
 
 function campaignSpec(L, skip = 0) {
@@ -206,7 +201,7 @@ async function play(spec) {
   $('#gTimer').textContent = fmtTime(game.elapsed);
   refreshBoosters();
   if (!spec.tutorial) {
-    const tips = ['珠珠和方塊顏色不一樣的，就是放錯的！', '轉到上面 ⌃⌃ 就會飛回家喔', '先拿能送回家的顏色比較不會塞滿！', '我在旁邊幫你跳舞加油 💃'];
+    const tips = ['每顆珠珠都放錯了，底下方塊的顏色才是它的家！', '轉到上面 ⌃⌃ 就會飛回家喔', '看轉盤上的顏色，去拿那個顏色方塊上的珠珠，就能空出家給它', '我在旁邊幫你跳舞加油 💃'];
     setTimeout(() => gameChick.say(saved ? '歡迎回來，接著玩吧！' : tips[Math.floor(Math.random() * tips.length)]), 500);
   }
 }
@@ -421,7 +416,7 @@ function openSettings() {
   const row = (k, label) => `<label class="switch"><span>${label}</span><input type="checkbox" data-set="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
   modal({
     title: '設定',
-    html: row('sound', '🔊 音效') + row('music', '🎵 背景音樂') + row('vibe', '📳 震動（Android）') + row('fast', '⏩ 轉盤轉快一點') + row('fx', '✨ 珠珠閃亮動態') + row('night', '🌙 夜間模式'),
+    html: row('sound', '🔊 音效') + row('music', '🎵 背景音樂') + row('vibe', '📳 震動（Android）') + row('fast', '⏩ 轉盤轉快一點') + row('fx', '🍮 珠珠 Q 彈動態') + row('night', '🌙 夜間模式'),
     buttons: [
       { label: '🎵 選背景音樂', cls: 'ghost', onClick: openPlayer },
       { label: '📜 素材來源', cls: 'ghost', onClick: openCredits },
