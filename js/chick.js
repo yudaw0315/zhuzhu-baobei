@@ -1,5 +1,5 @@
 // 加油小雞：會跳閃身步、浪子踢球、狗熊哆嗦毛、搖頭晃腦
-import { danceBeat } from './audio.js';
+import { danceBeat } from './audio.js?v=1212-135015';
 
 const SVG = `
 <svg class="chick" viewBox="-80 -155 160 165" aria-hidden="true">

@@ -1,5 +1,5 @@
 // 自動更新：每次打開／切回 App 時檢查 version.json，有新版就在安全的時機自動重新載入
-import { VERSION } from './version.js';
+import { VERSION } from './version.js?v=1212-135015';
 
 let reg = null, pending = null, opts = { isIdle: () => true, notify: () => {} };
 
@@ -33,7 +33,8 @@ export function tryApply() {
   sessionStorage.setItem('zzbb-reloaded', pending);
   const bar = document.getElementById('updateBar');
   if (bar) bar.hidden = false;
-  setTimeout(() => location.reload(), 900);
+  // 換一個網址重新打開，避免瀏覽器拿快取裡的舊頁面
+  setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(pending)), 900);
   return true;
 }
 

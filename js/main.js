@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js';
-import { Game } from './game.js';
-import { Chick } from './chick.js';
-import { sfx, unlockAudio, setAudio } from './audio.js';
-import { setupUpdates, tryApply, VERSION } from './update.js';
-import { initMine, renderMine, blobUrl } from './mine.js';
-import { CATALOG } from './catalog.js';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-135015';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-135015';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-135015';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-135015';
+import { Game } from './game.js?v=1212-135015';
+import { Chick } from './chick.js?v=1212-135015';
+import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-135015';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-135015';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-135015';
+import { CATALOG } from './catalog.js?v=1212-135015';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
