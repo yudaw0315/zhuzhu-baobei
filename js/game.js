@@ -1,7 +1,7 @@
 // 遊戲本體：盤面、點一串、入口盒、逆時針轉盤、自動送回、容量、過關／失敗
-import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-135329';
-import { sfx, vibrate } from './audio.js?v=1212-135329';
-import { drawOriginal } from './beads.js?v=1212-135329';
+import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-141138';
+import { sfx, vibrate } from './audio.js?v=1212-141138';
+import { drawOriginal } from './beads.js?v=1212-141138';
 
 const LAP_SEC = 7.5;
 const PANEL = '#fffaf3';
@@ -367,7 +367,8 @@ export class Game {
     }
     sfx.win(); vibrate(60);
     this.hooks.change?.();
-    setTimeout(() => this.hooks.win?.({ elapsed: this.elapsed }), 2300);
+    const lvl = this.level;
+    setTimeout(() => { if (this.level === lvl && this.over && this.wrong === 0) this.hooks.win?.({ elapsed: this.elapsed }); }, 800);
   }
 
   _fail() {

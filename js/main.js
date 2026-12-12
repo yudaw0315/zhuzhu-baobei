@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-135329';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-135329';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-135329';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-135329';
-import { Game } from './game.js?v=1212-135329';
-import { Chick } from './chick.js?v=1212-135329';
-import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-135329';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-135329';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-135329';
-import { CATALOG } from './catalog.js?v=1212-135329';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-141138';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-141138';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-141138';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-141138';
+import { Game } from './game.js?v=1212-141138';
+import { Chick } from './chick.js?v=1212-141138';
+import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-141138';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-141138';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-141138';
+import { CATALOG } from './catalog.js?v=1212-141138';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -26,6 +26,7 @@ function cheer() {
 
 // ---------- 小工具 ----------
 function show(name) {
+  hideWin();
   screen = name;
   $$('.screen').forEach((s) => s.classList.toggle('on', s.id === name));
   if (name !== 'game' && game) { game.stop(); }
@@ -89,7 +90,7 @@ function campaignItem(L, skip = 0) {
 function artParams(p) {
   if (p.pairs) return { ...p, beads: Math.max(p.beads, 480), colors: Math.max(p.colors, 8) };
   const avg = (p.gmin + p.gmax) / 2;
-  const pairs = Math.max(3, Math.round((p.frac * Math.max(p.beads, 320)) / (2 * avg)));
+  const pairs = Math.max(4, Math.round((p.frac * Math.max(p.beads, 480)) / (2 * avg)));
   return { ...p, beads: Math.max(p.beads, 480), colors: Math.max(p.colors, 8), pairs };
 }
 
@@ -243,7 +244,22 @@ function onWin({ elapsed }) {
   gameChick.combo();
   sfx.coin();
   const next = spec.kind === 'camp' && spec.L < CAMP_N;
-  modal({
+  if (screen !== 'game') return; // 已經離開遊戲畫面：獎勵照給，不再跳出過關畫面
+  if (next) {
+    // 闖關：完成的圖停 5 秒（含前面 0.8 秒），時間到自動進下一關；點一下馬上進下一關
+    const w = $('#winTap');
+    $('#wcTime').textContent = fmtTime(elapsed);
+    $('#wcGain').textContent = '+' + gain;
+    $('#wcName').textContent = spec.name || '';
+    const shown = performance.now();
+    const go = () => { if (w.hidden) return; hideWin(); if (!tryApply()) play(campaignSpec(spec.L + 1)); };
+    w.style.setProperty('--win-ms', WIN_MS + 'ms');
+    w.classList.remove('run'); w.hidden = false; void w.offsetWidth; w.classList.add('run');
+    w.onclick = () => { if (performance.now() - shown > 350) { sfx.tap(); go(); } };
+    winTimer = setTimeout(go, WIN_MS);
+    return;
+  }
+  setTimeout(() => screen === 'game' && modal({
     title: '🎉 完成了！',
     html: `<div class="win-stats"><div><b>${fmtTime(elapsed)}</b><span>時間</span></div><div><b>+${gain}</b><span>🪙 金幣</span></div></div>
       ${spec.name ? `<p class="muted">${esc(spec.name)}</p>` : ''}`,
@@ -252,7 +268,14 @@ function onWin({ elapsed }) {
       next ? { label: `下一關 ▶`, onClick: () => { if (!tryApply()) play(campaignSpec(spec.L + 1)); } } : { label: '再選一張', onClick: () => show(spec.kind === 'mine' ? 'mine' : 'albums') },
       { label: '回首頁', cls: 'ghost', onClick: () => show('home') },
     ],
-  });
+  }), 1500);
+}
+const WIN_MS = 4200;
+let winTimer = 0;
+function hideWin() {
+  clearTimeout(winTimer); winTimer = 0;
+  const w = $('#winTap');
+  if (w) { w.hidden = true; w.classList.remove('run'); w.onclick = null; }
 }
 
 function onFail() {

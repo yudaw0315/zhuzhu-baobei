@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=1212-135329">
+<link rel="stylesheet" href="css/style.css?v=1212-141138">
 </head>
 <body>
 <div id="sky" aria-hidden="true">
@@ -101,6 +101,15 @@
         <button data-boost="cap"><em>➕</em><span>12 格</span><small>80</small></button>
       </div>
     </footer>
+    <div id="winTap" hidden>
+      <div class="win-card">
+        <div class="wc-title">🎉 完成了！</div>
+        <div class="wc-stats"><span>⏱ <b id="wcTime"></b></span><span>🪙 <b id="wcGain"></b></span></div>
+        <div class="wc-name" id="wcName"></div>
+        <div class="wc-next">點一下，進下一關 ▶</div>
+        <div class="wc-bar"><i></i></div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -113,6 +122,6 @@
 </div>
 <div id="toast" role="status"></div>
 <div id="updateBar" hidden>✨ 有新版本，正在更新…</div>
-<script type="module" src="js/main.js?v=1212-135329"></script>
+<script type="module" src="js/main.js?v=1212-141138"></script>
 </body>
 </html>

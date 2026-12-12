@@ -1,6 +1,6 @@
 // 離線＋自動更新用的 Service Worker
 // 程式檔一律先問網路（拿最新版），斷線才用快取；圖片用快取優先。
-const VERSION = '1212-135329';
+const VERSION = '1212-141138';
 const ART = 'zzbb-art-v1';
 const CACHE = 'zzbb-' + VERSION;
 const CORE = ['./', 'index.html', 'css/style.css', 'js/main.js', 'js/game.js', 'js/beads.js', 'js/levels.js',
