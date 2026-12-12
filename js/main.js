@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-135015';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-135015';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-135015';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-135015';
-import { Game } from './game.js?v=1212-135015';
-import { Chick } from './chick.js?v=1212-135015';
-import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-135015';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-135015';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-135015';
-import { CATALOG } from './catalog.js?v=1212-135015';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-135329';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-135329';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-135329';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-135329';
+import { Game } from './game.js?v=1212-135329';
+import { Chick } from './chick.js?v=1212-135329';
+import { sfx, unlockAudio, setAudio } from './audio.js?v=1212-135329';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-135329';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-135329';
+import { CATALOG } from './catalog.js?v=1212-135329';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -17,7 +17,7 @@ let current = null;       // 目前關卡 spec
 let game = null;
 let homeChick, gameChick;
 let lastPick = 0; // 上次拿起放錯珠珠的時間（5 秒沒動作，小雞就跳舞打氣）
-const CHEERS = ['加油加油！💪', '找找看，哪裡的顏色怪怪的？', '有些珠珠跑錯家了，仔細看～', '你可以的！我幫你跳舞 💃', '慢慢來，一串一串拿～', '先拿能送回家的顏色！'];
+const CHEERS = ['加油加油！💪', '找找看，哪顆珠珠和底下方塊顏色不一樣？', '有些珠珠跑錯家了，仔細看～', '你可以的！我幫你跳舞 💃', '慢慢來，一串一串拿～', '先拿能送回家的顏色！'];
 function cheer() {
   lastPick = performance.now();
   if (!game.tut) gameChick.say(CHEERS[Math.floor(Math.random() * CHEERS.length)], 2600);
@@ -204,7 +204,7 @@ async function play(spec) {
   $('#gTimer').textContent = fmtTime(game.elapsed);
   refreshBoosters();
   if (!spec.tutorial) {
-    const tips = ['加油！點放錯的那一串～', '轉到上面 ⌃⌃ 就會飛回家喔', '先拿能送回家的顏色比較不會塞滿！', '我在旁邊幫你跳舞加油 💃'];
+    const tips = ['珠珠和方塊顏色不一樣的，就是放錯的！', '轉到上面 ⌃⌃ 就會飛回家喔', '先拿能送回家的顏色比較不會塞滿！', '我在旁邊幫你跳舞加油 💃'];
     setTimeout(() => gameChick.say(saved ? '歡迎回來，接著玩吧！' : tips[Math.floor(Math.random() * tips.length)]), 500);
   }
 }

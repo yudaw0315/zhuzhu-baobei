@@ -1,10 +1,12 @@
 // 遊戲本體：盤面、點一串、入口盒、逆時針轉盤、自動送回、容量、過關／失敗
-import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-135015';
-import { sfx, vibrate } from './audio.js?v=1212-135015';
-import { drawOriginal } from './beads.js?v=1212-135015';
+import { clamp, lerp, easeOutCubic, easeOutBack, roundRect } from './util.js?v=1212-135329';
+import { sfx, vibrate } from './audio.js?v=1212-135329';
+import { drawOriginal } from './beads.js?v=1212-135329';
 
 const LAP_SEC = 7.5;
 const PANEL = '#fffaf3';
+// 每格底下墊一塊「正確顏色」的方塊；珠珠比格子小一點，放錯的珠珠和底色不同，一眼就看得出來
+const BEAD = 0.8;
 
 function mix(c, t, k) {
   return `rgb(${Math.round(lerp(c[0], t[0], k))},${Math.round(lerp(c[1], t[1], k))},${Math.round(lerp(c[2], t[2], k))})`;
@@ -175,22 +177,31 @@ export class Game {
     roundRect(x, p.x, p.y, p.w, p.h, 16);
     x.fillStyle = PANEL; x.fill();
     x.restore();
+    for (let i = 0; i < this.N; i++) this._paintTile(x, i);
     for (let i = 0; i < this.N; i++) this._paintCell(x, i);
+  }
+  // 方塊底色＝這一格正確的顏色（稍微壓暗一點，珠珠的邊才看得出來）
+  _paintTile(x, i) {
+    const { x: cx, y: cy } = this.cellXY(i);
+    const h = this.cs / 2, t = this.pal[this.target[i]];
+    x.fillStyle = mix(t, [45, 30, 60], 0.14);
+    x.fillRect(cx - h - 0.3, cy - h - 0.3, this.cs + 0.6, this.cs + 0.6);
   }
   _paintCell(x, i) {
     const { x: cx, y: cy } = this.cellXY(i);
     const c = this.cur[i];
     if (c < 0 || this.anim.has(i)) {
       if (c < 0) {
+        // 空格：方塊中間一個凹槽
         const t = this.pal[this.target[i]];
-        x.fillStyle = 'rgba(110,90,150,.10)';
-        x.beginPath(); x.arc(cx, cy, this.cs * 0.38, 0, Math.PI * 2); x.fill();
-        x.strokeStyle = `rgba(${t},.75)`; x.lineWidth = Math.max(1, this.cs * 0.09);
-        x.beginPath(); x.arc(cx, cy, this.cs * 0.28, 0, Math.PI * 2); x.stroke();
+        x.fillStyle = mix(t, [30, 20, 45], 0.35);
+        x.beginPath(); x.arc(cx, cy, this.cs * 0.3, 0, Math.PI * 2); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.18)';
+        x.beginPath(); x.arc(cx, cy + this.cs * 0.06, this.cs * 0.26, 0, Math.PI); x.fill();
       }
       return;
     }
-    this.bead(x, c, cx, cy, this.cs * 0.92);
+    this.bead(x, c, cx, cy, this.cs * BEAD);
   }
   // 重畫一格（連同旁邊溢出的陰影）
   redraw(i) {
@@ -199,7 +210,7 @@ export class Game {
     const h = this.cs / 2;
     x.save();
     x.beginPath(); x.rect(cx - h, cy - h, this.cs, this.cs); x.clip();
-    x.fillStyle = PANEL; x.fillRect(cx - h, cy - h, this.cs, this.cs);
+    this._paintTile(x, i);
     const col = i % this.cols, row = (i / this.cols) | 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const r = row + dy, c = col + dx;
@@ -294,7 +305,7 @@ export class Game {
       this.redraw(i);
       this.incoming++;
       const dist = Math.hypot(from.x - to.x, from.y - to.y);
-      this.flyers.push({ kind: 'in', c, from, to, t0: this.now + k * 0.035, dur: 0.38 + dist / 1600, s0: this.cs * 0.92, s1: this.belt.d, arc: -60 - dist * 0.15 });
+      this.flyers.push({ kind: 'in', c, from, to, t0: this.now + k * 0.035, dur: 0.38 + dist / 1600, s0: this.cs * BEAD, s1: this.belt.d, arc: -60 - dist * 0.15 });
     });
     this.hint = null;
     this.ver++;
@@ -459,7 +470,7 @@ export class Game {
   _send(c, from, cell, dur) {
     this.reserved[cell] = 1;
     const to = this.cellXY(cell);
-    this.flyers.push({ kind: 'home', c, from, to, cell, t0: this.now, dur, s0: this.cs * 0.92, s1: this.cs * 0.92, arc: -40 - Math.random() * 60 });
+    this.flyers.push({ kind: 'home', c, from, to, cell, t0: this.now, dur, s0: this.cs * BEAD, s1: this.cs * BEAD, arc: -40 - Math.random() * 60 });
   }
 
   // ---------- 存檔 ----------
@@ -483,7 +494,7 @@ export class Game {
     this.tut.b = want;
     this.tut.want = a;
     this.hint = { cells: a, t0: 0, tut: true };
-    this.hooks.say?.('點一下放錯位置的珠珠，整串會一起被拿起來！', 6000);
+    this.hooks.say?.('珠珠和底下方塊顏色不一樣，就是放錯了！點它，整串會一起被拿起來', 6500);
   }
   _tutAfterPick() {
     const t = this.tut;
@@ -553,7 +564,7 @@ export class Game {
         if (h >= 0) {
           this.slots[k] = -1;
           this.reserved[h] = 1;
-          this.flyers.push({ kind: 'home', c, from: { ...this.belt.drop }, to: this.cellXY(h), cell: h, t0: this.now, dur: 0.5, s0: this.belt.d, s1: this.cs * 0.92, arc: -30 });
+          this.flyers.push({ kind: 'home', c, from: { ...this.belt.drop }, to: this.cellXY(h), cell: h, t0: this.now, dur: 0.5, s0: this.belt.d, s1: this.cs * BEAD, arc: -30 });
         }
       }
     }
@@ -609,7 +620,7 @@ export class Game {
       if (a.kind === 'bounce') s = 1 + Math.sin(t * Math.PI) * 0.35 * (1 - t);
       else if (a.kind === 'shine') s = 1 + Math.sin(t * Math.PI) * 0.3;
       else if (a.kind === 'wiggle') dx = Math.sin(t * Math.PI * 6) * this.cs * 0.12 * (1 - t);
-      this.bead(x, c, p.x + dx, p.y, this.cs * 0.92, s);
+      this.bead(x, c, p.x + dx, p.y, this.cs * BEAD, s);
       if (a.kind === 'shine' && t > 0 && t < 1) {
         x.fillStyle = `rgba(255,255,255,${0.55 * Math.sin(t * Math.PI)})`;
         x.beginPath(); x.arc(p.x, p.y, this.cs * 0.44 * s, 0, Math.PI * 2); x.fill();
