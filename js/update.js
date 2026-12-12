@@ -1,5 +1,5 @@
 // 自動更新：每次打開／切回 App 時檢查 version.json，有新版就在安全的時機自動重新載入
-import { VERSION } from './version.js?v=1212-155525';
+import { VERSION } from './version.js?v=1212-174617';
 
 let reg = null, pending = null, opts = { isIdle: () => true, notify: () => {} };
 

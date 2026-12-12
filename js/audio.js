@@ -1,4 +1,4 @@
-// 音效：Web Audio 即時合成（只用柔和的正弦波）。背景音樂：5 首真實樂器演奏的 CC0 錄音（assets/_music），下載解碼後用 Web Audio 播放
+// 音效：Web Audio 即時合成（只用柔和的正弦波）。背景音樂：5 首專業編曲的 CC BY 純音樂（assets/_music），下載解碼後用 Web Audio 播放
 // （不用 <audio>：iPhone 的 Safari 對離線快取裡的音檔常常播不出來，解碼後播放最穩，也能離線）
 let ctx = null, master, sfxBus, musicBus, noiseBuf;
 const on = { sound: true, music: true, vibe: true };

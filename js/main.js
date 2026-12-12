@@ -1,14 +1,14 @@
 // 珠珠寶貝：畫面切換、關卡流程
-import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-155525';
-import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-155525';
-import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-155525';
-import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-155525';
-import { Game } from './game.js?v=1212-155525';
-import { Chick } from './chick.js?v=1212-155525';
-import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-155525';
-import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-155525';
-import { initMine, renderMine, blobUrl } from './mine.js?v=1212-155525';
-import { CATALOG, MUSIC } from './catalog.js?v=1212-155525';
+import { $, $$, esc, fmtTime, hashStr, hashArr, mulberry32, shuffle } from './util.js?v=1212-174617';
+import { db, persist, saveGame, loadGame, clearGame, addCoins, resetAll, mine } from './store.js?v=1212-174617';
+import { loadImage, makeGrid, isIconImage, pickBgFor, drawGridThumb, chickPicture } from './beads.js?v=1212-174617';
+import { campaignParams, SIZES, CAMP_N, scramble } from './levels.js?v=1212-174617';
+import { Game } from './game.js?v=1212-174617';
+import { Chick } from './chick.js?v=1212-174617';
+import { sfx, unlockAudio, setAudio, initMusic, onMusicChange, musicState, musicPlay, musicNext, musicPrev, musicSeek, setMusicMode, setMusicVol } from './audio.js?v=1212-174617';
+import { setupUpdates, tryApply, VERSION } from './update.js?v=1212-174617';
+import { initMine, renderMine, blobUrl } from './mine.js?v=1212-174617';
+import { CATALOG, MUSIC } from './catalog.js?v=1212-174617';
 
 const COST = { hint: 30, magnet: 60, cap: 80 };
 const D = db();
@@ -505,12 +505,12 @@ function syncMusicUI(st) {
 async function openCredits() {
   let list = [];
   try { list = await (await fetch('assets/credits.json', { cache: 'no-cache' })).json(); } catch (e) { /* 沒有就算了 */ }
-  const li = (c) => `<li><b>${esc(c.title || c.file)}</b> — ${esc(c.author || '')}<br><small>${esc(c.license || '')}${c.source ? ` · <a href="${esc(c.source)}" target="_blank" rel="noopener">出處</a>` : ''}</small></li>`;
+  const li = (c) => `<li><b>${esc(c.title || c.file)}</b> — ${esc(c.author || '')}<br><small>${c.license_url ? `<a href="${esc(c.license_url)}" target="_blank" rel="noopener">${esc(c.license || '')}</a>` : esc(c.license || '')}${c.source ? ` · <a href="${esc(c.source)}" target="_blank" rel="noopener">出處</a>` : ''}</small></li>`;
   const items = list.map(li).join('');
   const music = (MUSIC.credits || []).map(li).join('');
   modal({
     title: '素材來源',
-    html: `<p class="muted">內建圖片都是公有領域、CC0 或 MIT 授權。背景音樂是真人用真實樂器演奏的錄音，取自 Openverse（Freesound 上 CC0 授權，列在下面），本遊戲只做了剪接、柔化高音和統一音量。音效由程式即時合成。小雞是原創角色。</p>${music ? `<h4 class="cr-h">🎵 背景音樂素材</h4><ul class="credits">${music}</ul><h4 class="cr-h">🖼️ 圖片</h4>` : ''}<ul class="credits">${items || '<li>（尚無資料）</li>'}</ul>`,
+    html: `<p class="muted">內建圖片都是公有領域、CC0 或 MIT 授權。背景音樂是專業編曲的純音樂（真人樂團演奏），CC BY 授權，從 Openverse 找到，作者和授權列在下面；本遊戲只剪掉頭尾空白、柔化高音和統一音量。音效由程式即時合成。小雞是原創角色。</p>${music ? `<h4 class="cr-h">🎵 背景音樂素材</h4><ul class="credits">${music}</ul><h4 class="cr-h">🖼️ 圖片</h4>` : ''}<ul class="credits">${items || '<li>（尚無資料）</li>'}</ul>`,
     buttons: [{ label: '關閉', cls: 'ghost' }],
   });
 }

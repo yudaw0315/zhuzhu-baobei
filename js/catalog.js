@@ -1740,67 +1740,72 @@ export const CATALOG = {
 export const MUSIC = {
  "tracks": [
   {
-   "name": "陽光小樂隊",
-   "desc": "木吉他、貝斯和爵士鼓，輕快的拉丁風",
-   "dur": 114.8,
-   "src": "assets/m/69f90ae1c2.mp3"
+   "name": "街角小酒館",
+   "desc": "木吉他、貝斯和鼓，輕快小樂團",
+   "dur": 193.3,
+   "src": "assets/m/ec89675caa.mp3"
   },
   {
-   "name": "鄉村小路",
-   "desc": "吉他、貝斯和鼓，輕鬆的鄉村節奏",
-   "dur": 80.5,
-   "src": "assets/m/6a8b069d60.mp3"
+   "name": "微風民謠",
+   "desc": "吉他民謠，輕快有活力",
+   "dur": 150.5,
+   "src": "assets/m/a70aa7ccc0.mp3"
   },
   {
-   "name": "拍拍吉他",
-   "desc": "木吉他邊彈邊敲，溫暖可愛",
-   "dur": 72.5,
-   "src": "assets/m/e04fc22abe.mp3"
+   "name": "學飛",
+   "desc": "木吉他流行曲，溫暖明亮",
+   "dur": 203.0,
+   "src": "assets/m/c382eee637.mp3"
   },
   {
-   "name": "午後吉他",
-   "desc": "木吉他和貝斯，暖暖的午後",
-   "dur": 135.3,
-   "src": "assets/m/57658a3178.mp3"
+   "name": "敲敲門",
+   "desc": "歡樂的流行樂團",
+   "dur": 170.0,
+   "src": "assets/m/0072fec443.mp3"
   },
   {
-   "name": "烏克麗麗",
-   "desc": "烏克麗麗獨奏，輕柔小品",
-   "dur": 58.7,
-   "src": "assets/m/277ded6784.mp3"
+   "name": "檸檬午茶",
+   "desc": "輕鬆的鋼琴爵士",
+   "dur": 125.6,
+   "src": "assets/m/4ab6ebf973.mp3"
   }
  ],
  "credits": [
   {
-   "title": "Mi Amore（陽光小樂隊）",
-   "author": "BaDoink",
-   "license": "CC0",
-   "source": "https://freesound.org/people/BaDoink/sounds/560986"
+   "title": "East Side Bar (Instrumental)（街角小酒館）",
+   "author": "Josh Woodward",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://www.jamendo.com/track/626396"
   },
   {
-   "title": "Free Loopable Country Style Music（鄉村小路）",
-   "author": "Geoff-Bremner-Audio",
-   "license": "CC0",
-   "source": "https://freesound.org/people/Geoff-Bremner-Audio/sounds/709497"
+   "title": "Essence（微風民謠）",
+   "author": "Paolo Orecchia",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://www.jamendo.com/track/1529986"
   },
   {
-   "title": "HappyTaps（拍拍吉他）",
-   "author": "Bigvegie",
-   "license": "CC0",
-   "source": "https://freesound.org/people/Bigvegie/sounds/682158"
+   "title": "Learn to Fly (Instrumental Version)（學飛）",
+   "author": "Josh Woodward",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://www.jamendo.com/track/628971"
   },
   {
-   "title": "upbeat acoustic guitar soundtrack for film（午後吉他）",
-   "author": "guitarman213",
-   "license": "CC0",
-   "source": "https://freesound.org/people/guitarman213/sounds/708526"
+   "title": "Knock (Instrumental Version)（敲敲門）",
+   "author": "Josh Woodward",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "source": "https://commons.wikimedia.org/w/index.php?curid=90749900"
   },
   {
-   "title": "Ukulele（烏克麗麗）",
-   "author": "Astounded",
-   "license": "CC0",
-   "source": "https://freesound.org/people/Astounded/sounds/484844"
+   "title": "Easy Lemon（檸檬午茶）",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "source": "https://commons.wikimedia.org/w/index.php?curid=64736779"
   }
  ],
- "note": "5 首都是真人用真實樂器演奏的錄音，取自 Openverse（Freesound 上 CC0 授權，下列）。本專案只做了剪接、柔化高音和統一音量。"
+ "note": "5 首都是專業編曲的純音樂（真人樂團演奏），CC BY 授權，從 Openverse 找到（Jamendo、Wikimedia Commons），作者和授權列在下面。本遊戲只做了剪掉頭尾空白、柔化高音和統一音量。"
 };
